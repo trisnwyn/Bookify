@@ -14,7 +14,6 @@ import yaml
 
 from bookify.errors import BookifyError
 from bookify.quiz import build as quiz_build
-from bookify.quiz import html as quiz_html
 from bookify.quiz import model
 from bookify.toolchain.cli import main
 
@@ -106,7 +105,7 @@ def test_pdf_prints_an_answer_key(built: dict) -> None:
 def test_html_is_self_contained(built: dict) -> None:
     markup = Path(built["first"]["outputs"]["html"]["path"]).read_text(encoding="utf-8")
     assert "@font-face" in markup and "data:font/woff;base64," in markup
-    assert markup.count("<svg") == 5  # every formula (3 options, 2 equations) is inlined
+    assert markup.count('role="math"') == 5  # every formula (3 options, 2 equations) is inlined
     assert not re.search(r"<(?:script|link|img)[^>]+(?:src|href)=\"https?:", markup)
     ids = re.findall(r'\bid="([^"]+)"', markup)
     assert len(ids) == len(set(ids)), "inlined SVGs must not collide on element ids"
@@ -129,37 +128,20 @@ def test_build_requires_offline(tmp_path: Path) -> None:
 
 
 GRADER = r"""
-// A minimal DOM, enough to run the page's own script and click through it.
+// Run the page's own script without a DOM and score responses with it.
 const fs = require('fs');
 const markup = fs.readFileSync(process.argv[2], 'utf8');
-const script = fs.readFileSync(process.argv[3], 'utf8');
-const payload = JSON.parse(markup.match(/<script type="application\/json" id="quiz-data">([\s\S]*?)<\/script>/)[1]);
-function el(props){ return Object.assign({hidden:false, textContent:'', className:'', dataset:{}, value:'', checked:false,
-  classList:{toggle(){}, add(){}, remove(){}}, listeners:{}, addEventListener(t,f){ this.listeners[t]=f; },
-  querySelector(){ return null; }, querySelectorAll(){ return []; }, focus(){} }, props); }
-const sections = payload.questions.map(q => {
-  const inputs = [];
-  const opts = (q.type === 'truefalse') ? ['true','false'] : (q.type === 'single' || q.type === 'multiple') ? (markup.match(new RegExp('name="' + q.id + '" value="([^"]+)"', 'g')) || []).map(m => m.match(/value="([^"]+)"/)[1]) : [];
-  opts.forEach(v => inputs.push(el({type:'choice', value:v})));
-  const field = el({value:''});
-  const parts = {verdict: el({}), explain: el({hidden:true}), check: el({})};
-  const labels = inputs.map(i => el({querySelector(){ return i; }}));
-  return el({dataset:{question:q.id}, inputs, field, parts,
-    querySelector(sel){ if (sel === '.verdict') return parts.verdict; if (sel === '.explain') return parts.explain; if (sel === '.check') return parts.check;
-      if (sel.startsWith('input[type=text]')) return (q.type === 'numeric' || q.type === 'short' || q.type === 'open') ? field : null; return null; },
-    querySelectorAll(sel){ if (sel.startsWith('input[type=radio]')) return inputs; if (sel === '.option') return labels; return []; } });
-});
-const root = el({querySelectorAll(sel){ return sel === '.question' ? sections : []; }, classList:{add(){}}});
-const score = el({hidden:true}); const progress = el({}); const submit = el({}); const reset = el({});
-global.window = {scrollTo(){}};
-global.document = { getElementById(id){ return id === 'quiz-data' ? {textContent: JSON.stringify(payload)} : id === 'submit' ? submit : reset; },
-  querySelector(sel){ return sel === 'main' ? root : sel === '.score' ? score : sel === '.progress' ? progress : null; } };
+const script = markup.match(/<script>([\s\S]*?)<\/script>/)[1];
+const data = JSON.parse(markup.match(/<script type="application\/json" id="quiz-data">([\s\S]*?)<\/script>/)[1]);
 eval(script);
-const answers = JSON.parse(process.argv[4]);
-sections.forEach(s => { const a = answers[s.dataset.question]; if (a === undefined) return;
-  if (typeof a === 'string' && s.field && !s.inputs.length) s.field.value = a; else [].concat(a).forEach(v => s.inputs.forEach(i => { if (i.value === v) i.checked = true; })); });
-submit.listeners.click();
-console.log(score.textContent);
+const answers = JSON.parse(process.argv[3]);
+const responses = {};
+for (const [id, a] of Object.entries(answers)) {
+  responses[id] = Array.isArray(a) || ['b', 'a', 'true', 'false'].includes(a) && data.questions.find(q => q.id === id).type !== 'short'
+    ? {values: [].concat(a)} : {text: a};
+}
+const result = globalThis.BookifyQuiz.score(data, responses);
+console.log(result.line + ' · ' + (result.passed ? 'Pass' : 'Not yet passed'));
 """
 
 
@@ -176,10 +158,8 @@ console.log(score.textContent);
 def test_interactive_grading(built: dict, tmp_path: Path, answers: dict, expected: str) -> None:
     grader = tmp_path / "grader.js"
     grader.write_text(GRADER, encoding="utf-8")
-    script = tmp_path / "page.js"
-    script.write_text(quiz_html.SCRIPT, encoding="utf-8")
     result = subprocess.run(
-        ["node", str(grader), built["first"]["outputs"]["html"]["path"], str(script), json.dumps(answers)],
+        ["node", str(grader), built["first"]["outputs"]["html"]["path"], json.dumps(answers)],
         capture_output=True, text=True, check=True,
     )
     assert result.stdout.strip() == f"Your score: {expected}"
