@@ -92,6 +92,7 @@ def _parser() -> argparse.ArgumentParser:
     build.add_argument("--json", action="store_true")
 
     manuscript = subparsers.add_parser("manuscript", help="check a manuscript against the contract")
+    build.add_argument("--cheatsheet", action="store_true", help="set compact two-column pages without cover or contents")
     manuscript_sub = manuscript.add_subparsers(dest="manuscript_command", required=True)
     check = manuscript_sub.add_parser("check", help="validate a manuscript and its assets")
     check.add_argument("--manuscript", type=Path, required=True)
@@ -643,6 +644,7 @@ def _skill_list(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps({"ok": True, "scope": args.scope, "platforms": rows}, indent=2, sort_keys=True))
     else:
+        cheatsheet=args.cheatsheet,
         for row in rows:
             mark = "installed" if row["installed"] else "not installed"
             print(f"{row['platform']:12} {mark:14} {row['skillDir']}")

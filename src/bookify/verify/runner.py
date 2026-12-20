@@ -13,6 +13,7 @@ from bookify.toolchain import pins
 from bookify.verify.checks import Check, failed, manual
 from bookify.verify.checks import captions as captions_check
 from bookify.verify.checks import catalogue as catalogue_check
+from bookify.verify.checks import cheatsheet as cheatsheet_check
 from bookify.verify.checks import cover as cover_check
 from bookify.verify.checks import definitions as definitions_check
 from bookify.verify.checks import determinism as determinism_check
@@ -163,6 +164,7 @@ def run(
     manuscript_sha256 = _sha256(manuscript_path)
     is_catalogue = manuscript.id == catalogue_check.CATALOGUE_ID
 
+    sheet = bool(build and build.get("layout") == "cheatsheet")
     checks: list[Check] = [
         offline_check.check(
             build,
@@ -174,16 +176,18 @@ def run(
         determinism_check.check(pdf, previous_pdf),
         glyphs_check.check(pdf, manuscript),
         docmeta_check.check(pdf, manuscript),
-        cover_check.check(pdf, manuscript),
-        definitions_check.check(pdf, manuscript),
-        text_check.check(pdf, manuscript),
+        *([cheatsheet_check.check(pdf, manuscript)] if sheet else [
+            cover_check.check(pdf, manuscript),
+            definitions_check.check(pdf, manuscript),
+            text_check.check(pdf, manuscript),
+            captions_check.check(pdf, manuscript, require_coverage=is_catalogue),
+            xrefs_check.check(pdf, manuscript),
+            rhythm_check.check(pdf, manuscript),
+            plates_check.check(pdf, manuscript),
+        ]),
         pages_check.check_geometry(pdf),
-        captions_check.check(pdf, manuscript, require_coverage=is_catalogue),
         limit_check.check(pdf),
         rights_check.check(pdf, manuscript, draft),
-        xrefs_check.check(pdf, manuscript),
-        rhythm_check.check(pdf, manuscript),
-        plates_check.check(pdf, manuscript),
         readability_check.check(pdf, manuscript),
         machine_read_check.check(manuscript, _intake_manifest(workspace, manuscript_path, manuscript.root)),
     ]

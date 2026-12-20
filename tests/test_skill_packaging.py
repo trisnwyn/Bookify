@@ -27,7 +27,7 @@ def test_portable_skill_tree_is_lightweight_and_platform_neutral() -> None:
     assert total_bytes < 120_000, f"portable skill too large: {total_bytes} bytes"
     for ref in ("checklist.md", "editorial.md", "limits.md", "modes-and-playbooks.md", "source-and-provenance.md", "visual-design.md"):
         assert (skill_dir / "references" / ref).is_file()
-    for cmd in ("bookify.md", "bookify-source-faithful.md", "bookify-teachable-textbook.md"):
+    for cmd in ("bookify.md", "bookify-source-faithful.md", "bookify-teachable-textbook.md", "bookify-cheatsheet.md"):
         assert (skill_dir / "commands" / cmd).is_file()
 
 
@@ -58,6 +58,10 @@ def test_skill_install_covers_all_five_platforms_safely(tmp_path: Path) -> None:
         assert path.is_file(), f"missing installed skill: {path}"
     assert (fake_home / ".claude" / "commands" / "bookify.md").is_file()
     assert (fake_home / ".config" / "opencode" / "commands" / "bookify-teachable-textbook.md").is_file()
+
+    for directory in (fake_home / ".claude", fake_home / ".config" / "opencode"):
+        command = Path("commands/bookify-cheatsheet.md")
+        assert (directory / command).read_bytes() == (ROOT / "skills/bookify" / command).read_bytes()
 
     # Re-installing over an existing Bookify skill succeeds cleanly (upgrade path)
     upgrade = skill_install.install_skill("claude", scope="global", home=fake_home, engine=ROOT)

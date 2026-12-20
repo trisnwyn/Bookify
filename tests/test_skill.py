@@ -43,9 +43,9 @@ def test_entry_frontmatter_and_compact_length() -> None:
     assert line_count <= 200, f"entry is not compact: {line_count} lines"
 
 
-def test_entry_documents_three_commands_for_two_modes() -> None:
+def test_entry_documents_four_commands_for_two_modes() -> None:
     text = flat(SKILL)
-    for command in ("/bookify", "/bookify-source-faithful", "/bookify-teachable-textbook"):
+    for command in ("/bookify", "/bookify-source-faithful", "/bookify-teachable-textbook", "/bookify-cheatsheet"):
         assert command in text
     assert "source-faithful" in text and "teachable" in text
     assert "default alias" in text

@@ -205,7 +205,8 @@ def require_unit_fit(
     the same page is allowed to reach the normal bottom margin. A caption that
     cannot be followed completely on one page is detached and fails too.
     """
-    margin = tokens.PAGE_MARGIN_PT
+    sheet = document.get("cheatsheet", False)
+    margin = 35 if sheet else tokens.PAGE_MARGIN_PT
     limit = page_height - margin + 2.0
     cache: dict[int, tuple[float, list[tuple[str, float, float, float, float]]]] = {}
     from bookify.manuscript import model as manuscript_model
@@ -226,7 +227,11 @@ def require_unit_fit(
                 cache[page] = (width, sorted(raw, key=lambda line: (line[3], line[1])))
             page_width, all_lines = cache[page]
             column = _image_column(block.get("composition"), page_width)
-            if column is None and columns_by_section[section_index] == 2:
+            if sheet:
+                mid = page_width / 2
+                start = next((line for line in all_lines if line[0].startswith(f"{label}.")), None)
+                column = (0, mid) if start and start[1] < mid else (mid, page_width)
+            elif column is None and columns_by_section[section_index] == 2:
                 # A visual inside a two-column chapter is captioned in its own
                 # 229.64 pt column; the adjacent column's prose is interleaved.
                 start_line = next(
@@ -692,8 +697,9 @@ def analyse(
         for block in section["blocks"]
         if block.get("type") in {"chart", "diagram", "illustration"}
     )
-    cover_entries = require_cover_fit(pdf, document, page_width, page_height)
-    require_composition_fit(pdf, document, numbered, page_height)
+    cover_entries = [] if document.get("cheatsheet") else require_cover_fit(pdf, document, page_width, page_height)
+    if not document.get("cheatsheet"):
+        require_composition_fit(pdf, document, numbered, page_height)
     require_unit_fit(pdf, document, numbered, page_height)
 
     from bookify.publish import readability
@@ -758,7 +764,7 @@ def analyse(
         "captions": {"unified": figure_captions, "separateNotes": 0},
         "readability": readability_metrics,
         "numbering": document.get("numbering"),
-        "cover": {
+        "cover": None if document.get("cheatsheet") else {
             "composition": (document.get("cover") or {}).get("composition"),
             "selection": (document.get("cover") or {}).get("selection"),
             "artwork": (document.get("cover") or {}).get("artwork"),

@@ -1,4 +1,4 @@
-"""Tasks 57 and 67 (partial): the three real slash-command prompt templates.
+"""Tasks 57 and 67 (partial): the four real slash-command prompt templates.
 
 The tests load the actual Markdown assets from the canonical command directory.
 A mention of a command in ``SKILL.md`` is not evidence that the command exists.
@@ -21,6 +21,7 @@ EXPECTED = {
     "bookify": "source-faithful",
     "bookify-source-faithful": "source-faithful",
     "bookify-teachable-textbook": "teachable",
+    "bookify-cheatsheet": "source-faithful",
 }
 
 # A quoted argument fixture with language, audience, citation and output
@@ -67,7 +68,7 @@ def occurrences(text: str, needle: str) -> list[int]:
         start = index + len(needle)
 
 
-def test_exactly_three_canonical_command_assets_for_two_modes() -> None:
+def test_exactly_four_canonical_command_assets_for_two_modes() -> None:
     assert COMMANDS.is_dir(), "canonical command directory is missing"
     names = {path.stem for path in COMMANDS.glob("*.md")}
     assert names == set(EXPECTED), f"unexpected command assets: {sorted(names)}"
@@ -215,3 +216,10 @@ def test_canonical_command_assets_match_installed_copies_when_present() -> None:
             )
     # No installation yet is a packaging/installer task, not a failure here.
     assert compared >= 0
+
+
+def test_cheatsheet_requests_compact_verified_output() -> None:
+    body = flat_body("bookify-cheatsheet")
+    for requirement in ("one a4 page", "--cheatsheet", "both offline builds", "inspect every page",
+                        "verify", "preserve coverage", "no outside material", "no source"):
+        assert requirement in body

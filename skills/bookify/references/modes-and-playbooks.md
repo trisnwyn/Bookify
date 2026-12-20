@@ -1,13 +1,14 @@
 # Modes and playbooks
 
-One authoring capability, exactly two modes. The command entry chooses the mode;
+Four commands share two authoring modes. The cheatsheet layout adds no third mode. The command entry chooses the mode;
 the mode decides what may be added to the source.
 
 ## Entry and authority
 
 | Entry | Mode | Notes |
 | --- | --- | --- |
-| `/bookify` | `source-faithful` | Default alias. It is a third *entry*, not a third mode. |
+| `/bookify` | `source-faithful` | Default alias. Preserves source order and coverage. |
+| `/bookify-cheatsheet` | `source-faithful` | Condense the source into a compact reference sheet. Aim for one A4 page. |
 | `/bookify-source-faithful` | `source-faithful` | Explicit strict entry. |
 | `/bookify-teachable-textbook` | `teachable` | Explicit teachable entry. |
 

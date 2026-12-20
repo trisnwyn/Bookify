@@ -42,6 +42,16 @@ Hand your AI coding agent a PDF, slide deck, or research notes and ask for a fin
 
 ---
 
+## Cheatsheets
+
+Attach your source and run `/bookify-cheatsheet`, or ask Bookify to “turn these slides into a one-page cheatsheet, keeping formulas, conditions and exceptions.” The agent condenses the source in either authoring mode. The layout uses two continuous A4 columns, 8.8 pt Spectral, fine section rules and compact tables, with no cover, contents or answer spaces.
+
+```sh
+bookify build --cheatsheet --offline --manuscript book.yaml --out dist/cheatsheet.pdf
+```
+
+The flag typesets all submitted material. Long manuscripts flow onto additional pages. Use the same flag for the comparison build and supply the matching build report to `bookify verify`. Sheet checks cover text retention, column bounds and caption placement in place of book-specific layout checks.
+
 ## Install Bookify
 
 Bookify pairs a **`92 KB` portable skill** ([`skills/bookify/`](skills/bookify/SKILL.md)) with a **`2.0 MB` offline Typst CLI engine** distributed via GitHub Releases.
@@ -132,6 +142,7 @@ Example prompts:
 Standardized end-to-end benchmark: each agent authors, visually inspects, and verifies the same 3-chapter + appendix monograph & exercise workbook (*"Gradient Descent and Regularised Regression"*, `teachable` mode) from a clean directory. Full protocol and SHA-256 provenance in [`docs/benchmarks.md`](docs/benchmarks.md).
 
 | Harness | Model | Wall Time | Builds | Pages (A4) | `verify` Gate | Max Caption Δ | Warnings | Cost / Tokens |
+| `/bookify-cheatsheet` | **`source-faithful`** — Condense the source into a compact reference sheet. Aim for one A4 page. |
 | --- | --- | ---: | ---: | ---: | --- | ---: | --- | --- |
 | **Google Antigravity** | Gemini Hydrogen | **235 s** (3m 55s) | 7 | 8 | `pass` (18/18) | `0.784 pt` | 3 answered | Not recorded |
 | **OpenAI Codex** | GPT 6 Luna | **421 s** (7m 01s) | 2 | 9 | `pass` (18/18) | `0.784 pt` | 2 (`h2`, `h3`) | Not recorded |
@@ -147,9 +158,9 @@ Standardized end-to-end benchmark: each agent authors, visually inspects, and ve
 
 | Platform | Skill Path | Slash Commands |
 | --- | --- | --- |
-| **Claude Code** | `~/.claude/skills/bookify/` + `.claude-plugin/` | `/bookify`, `/bookify-source-faithful`, `/bookify-teachable-textbook` |
+| **Claude Code** | `~/.claude/skills/bookify/` + `.claude-plugin/` | `/bookify`, `/bookify-source-faithful`, `/bookify-teachable-textbook`, `/bookify-cheatsheet` |
 | **OpenAI Codex** | `~/.agents/skills/bookify/` | Prompt modes via skill |
-| **OpenCode** | `~/.config/opencode/skills/bookify/` | `/bookify`, `/bookify-source-faithful`, `/bookify-teachable-textbook` |
+| **OpenCode** | `~/.config/opencode/skills/bookify/` | `/bookify`, `/bookify-source-faithful`, `/bookify-teachable-textbook`, `/bookify-cheatsheet` |
 | **Cursor** | `~/.cursor/skills/bookify/` | Prompt modes via skill |
 | **Google Antigravity** | `~/.gemini/config/skills/bookify/` | Prompt modes via skill |
 

@@ -314,6 +314,7 @@ def build(
     *,
     offline: bool,
     draft: bool = False,
+    cheatsheet: bool = False,
     lock_path: Path | None = None,
     workspace: Path | None = None,
     engine: Path | None = None,
@@ -362,6 +363,8 @@ def build(
     with guard.offline(), audit.boundary() as boundary:
         figure_paths, figure_assets = _render_figures(manuscript, figure_dir, compile_root)
         document = normalize.build(manuscript, figure_paths, draft=draft)
+        if cheatsheet:
+            document.data["cheatsheet"] = True
         document_path.parent.mkdir(parents=True, exist_ok=True)
         document_path.write_text(json.dumps(document.data, indent=2, sort_keys=True) + "\n")
         sandbox_info = _compile(manuscript, compile_root, document_path, out_pdf, lock, mounts, sandbox=sandbox)
@@ -412,6 +415,8 @@ def build(
             network_attempts=guard.attempts(),
         )
 
+    if cheatsheet:
+        data["layout"] = "cheatsheet"
     data["pins"] = {"typst": lock.typst.version, "python": lock.python.version, "fonts": len(lock.fonts)}
     data["deferredIllustrations"] = sorted(set(deferred))
     data["placementPasses"] = attempts

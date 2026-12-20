@@ -1,6 +1,6 @@
 ---
 name: bookify
-description: Author publication-grade designed books, scholarly articles, and practice workbooks from a PDF, slide deck, or structured notes using agent-owned editorial and visual judgement, rendered offline with Typst and verified across 18 automated checks. Use when a user asks for a designed PDF book, monograph, textbook, or workbook in source-faithful or teachable mode.
+description: Author publication-grade designed books, scholarly articles, and practice workbooks from a PDF, slide deck, or structured notes using agent-owned editorial and visual judgement, rendered offline with Typst and verified across 18 automated checks. Use when a user asks for a designed PDF book, monograph, textbook, cheatsheet, cheat sheet, or workbook in source-faithful or teachable mode.
 ---
 
 # Bookify — Author and Typeset Publication-Grade Books Offline
@@ -38,10 +38,17 @@ If running from a local repository checkout instead of an installed CLI, invoke 
 | Entry / Command | Mode | Contract |
 | --- | --- | --- |
 | `/bookify` | `source-faithful` | Default alias. Preserves source order, coverage, and facts; improves headings, transitions, captions, and typography only. No teaching apparatus or outside material. |
+| `/bookify-cheatsheet` | `source-faithful` | Condense the source into a compact reference sheet. Aim for one A4 page. |
 | `/bookify-source-faithful` | `source-faithful` | Explicit strict entry. |
 | `/bookify-teachable-textbook` | `teachable` | Standalone coursebook/textbook voice. May reorder, merge, split, and add explanations, worked examples, exercises, summaries, and glossaries while staying source-grounded. |
 
 The selected entry establishes the mode — never ask which mode to use or switch modes silently. If the user's request conflicts with the chosen entry, state the conflict briefly and ask once whether to keep the entry or switch. When loaded without a slash command, honour any explicitly requested mode and default to `source-faithful` only when unspecified.
+
+### Cheatsheet layout
+
+When asked for a cheatsheet, cheat sheet, or compact reference sheet, apply this layout in either mode. Aim for one A4 face unless the user sets a different limit. Inventory every topic and compress repeated explanations into short definitions, comparisons, formulas with units and conditions, decision rules, and exceptions. Keep source anchors, uncertainty and relevant caveats. Preserve the selected mode's order and coverage rules. Omit workbook answer spaces and avoid duplicating the opening title in the first heading.
+
+Use the normal manuscript schema. Add `--cheatsheet` to **both** build commands below. The renderer uses continuous columns, removes the cover and contents, and retains submitted content. Inspect the PDF at print size, especially long equations, table cells and column breaks. Shorten or split wide material and rebuild. If the sheet spills over, consolidate repetitions first. Prefer another page to illegible type or silent omissions. Report any unmet hard limit. Verify with the matching build report so the verifier applies sheet geometry and text checks.
 
 ## 3. Source Handling & Provenance
 

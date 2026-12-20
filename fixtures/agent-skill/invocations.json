@@ -9,9 +9,21 @@
   "notes": [
     "Composer attachments are supplied separately and are listed here, not expanded from @path text.",
     "Arguments are prompt text handed to the agent, never shell input.",
-    "Three command entries select exactly two modes: source-faithful (default alias) and teachable."
+    "Four command entries select exactly two modes: source-faithful (default alias) and teachable."
   ],
   "cases": [
+    {
+      "id": "cheatsheet",
+      "command": "bookify-cheatsheet",
+      "expect": {
+        "mode": "source-faithful",
+        "conflict": false,
+        "otherEntry": null,
+        "preserved": ["one A4 page", "dist/quick reference.pdf", "uncertainty"]
+      },
+      "arguments": "Keep uncertainty visible on one A4 page. Save to dist/quick reference.pdf.",
+      "attachments": ["source.pdf"]
+    },
     {
       "id": "default-alias",
       "command": "bookify",

@@ -5,6 +5,8 @@
 #import "/typst/cetz/diagram.typ": diagram
 
 #let doc = json(sys.inputs.data)
+#import "/typst/cheatsheet.typ": sheet-base, sheet-section, sheet-prose, sheet-column-height
+#let sheet = doc.at("cheatsheet", default: false)
 #let chapters = doc.sections.filter(section => section.level == 1 and section.role == "chapter").len()
 
 // The PDF carries the book's own identity. It comes from the manuscript and
@@ -20,7 +22,7 @@
 #set document(..book-metadata)
 
 #set page(numbering: "1")
-#show: body => book_base(body, chapter-count: chapters)
+#show: body => if sheet { sheet-base(doc.metadata, body) } else { book_base(body, chapter-count: chapters) }
 
 // D4 (superseded): the chapter heading is one h1 line in the form
 // `Chapter 1: Title`; the numeral, rule and title stack is retired. The counter
@@ -46,7 +48,7 @@
 
 // The selected cover composition draws the page; `doc.cover` records the
 // selection (author or engine fallback) and the artwork state.
-#page(numbering: none)[#render-cover(doc.metadata, doc.cover)]
+#if not sheet { page(numbering: none)[#render-cover(doc.metadata, doc.cover)] }
 
 // One section body. A pagebreak from illustration deferral is only legal in
 // flowing content; a plate keep unit is moved whole instead. `column` tells the
@@ -90,8 +92,8 @@
         caption: block.caption,
         widths: block.widths,
         align: block.at("align", default: none),
-        fill_space: block.at("fillSpace", default: false),
-        extra_rows: block.at("extraRows", default: 0),
+        fill_space: not sheet and block.at("fillSpace", default: false),
+        extra_rows: if sheet { 0 } else { block.at("extraRows", default: 0) },
       )
     } else if block.type == "equation" {
       preset-equation(eval(block.typst, mode: "math"), caption: block.caption)
@@ -105,7 +107,7 @@
       if allow-break and "pagebreak" in block and block.pagebreak {
         pagebreak()
       }
-      let composition = if "composition" in block { block.composition } else { "full" }
+      let composition = if sheet { "full" } else if "composition" in block { block.composition } else { "full" }
       let width = illustration-width(composition, column: column)
       let companions = if "companions" in block {
         block.companions.map(entry => companion-content(entry))
@@ -178,8 +180,10 @@
   acc
 })
 
-#outline(title: [Contents], depth: 5)
-#pagebreak()
+#if not sheet {
+  outline(title: [Contents], depth: 5)
+  pagebreak()
+}
 
 #let render-child-section(child) = {
   let child-keep = if "keepTogether" in child { child.keepTogether } else { false }
@@ -195,7 +199,25 @@
   }
 }
 
-#for (group-index, group) in groups.enumerate() [
+#if sheet {
+  for section in doc.sections {
+    sheet-section(section)
+    for item in section.blocks {
+      if item.type in ("table", "equation", "chart", "diagram", "illustration", "unresolved") {
+        let visual = render-blocks((blocks: (item,)), column: true)
+        if item.type == "table" and item.rows.len() <= 6 {
+          // Row count alone cannot tell whether a table fits a column.
+          layout(size => {
+            let height = measure(visual, width: size.width).height
+            block(breakable: height > sheet-column-height, visual)
+          })
+        } else { visual }
+      } else {
+        sheet-prose(item)
+      }
+    }
+  }
+} else { for (group-index, group) in groups.enumerate() [
   #let section = group.head
   // The first body section never breaks, even if an explicit value says page.
   #if group-index > 0 and section.breakBefore == "page" [
@@ -228,4 +250,4 @@
       #render-child-section(child)
     ]
   ]
-]
+] }
