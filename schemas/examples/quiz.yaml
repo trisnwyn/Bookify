@@ -3,12 +3,12 @@ id: regularised-regression-check
 mode: teachable
 metadata:
   title: Regularised Regression
-  subtitle: Practice quiz
+  subtitle: Ridge, lasso and proximal methods
   language: en
   instructions: Answer every question. Show your working for the numeric and open questions.
 settings:
   answerKey: end
-  feedback: immediate
+  defaultMode: practice
   passMark: 0.7
 questions:
   - id: ridge-normal-equations

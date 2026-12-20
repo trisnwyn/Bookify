@@ -163,3 +163,17 @@ def test_interactive_grading(built: dict, tmp_path: Path, answers: dict, expecte
         capture_output=True, text=True, check=True,
     )
     assert result.stdout.strip() == f"Your score: {expected}"
+
+
+def test_html_offers_practice_and_exam_modes(built: dict) -> None:
+    markup = Path(built["first"]["outputs"]["html"]["path"]).read_text(encoding="utf-8")
+    assert 'data-start="practice"' in markup and 'data-start="exam"' in markup
+    assert '<body data-mode="start">' in markup
+    assert 'mode-tile recommended" data-start="practice"' in markup  # settings.defaultMode
+    for control in ('id="scramble"', 'id="prev"', 'id="next"', 'id="submit"', 'id="practise-missed"'):
+        assert control in markup
+    # Single-choice and true/false reveal on selection in practice, so they carry no Check button.
+    single = markup.split('id="q-ridge-normal-equations"')[1].split("</section>")[0]
+    assert 'class="btn btn-primary check"' not in single
+    multiple = markup.split('id="q-lasso-properties"')[1].split("</section>")[0]
+    assert 'class="btn btn-primary check"' in multiple

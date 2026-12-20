@@ -26,7 +26,7 @@
       "additionalProperties": false,
       "properties": {
         "answerKey": {"enum": ["end", "none"], "description": "PDF: print the answer key after the questions, or omit it."},
-        "feedback": {"enum": ["immediate", "on-submit"], "description": "HTML: check each question as it is answered, or only when the whole quiz is submitted."},
+        "defaultMode": {"enum": ["practice", "exam"], "description": "HTML: the mode the start screen recommends. Practice shows one question at a time with the answer straight away; exam shows every question and reveals answers on submit."},
         "passMark": {"type": "number", "minimum": 0, "maximum": 1},
         "nameField": {"type": "boolean", "description": "PDF: print name and date lines under the title."}
       }

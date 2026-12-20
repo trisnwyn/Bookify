@@ -1,13 +1,18 @@
 """Render a quiz as one self-contained, offline, interactive HTML page.
 
-The page follows familiar quiz conventions: one card per question, native
-radio buttons, checkboxes and text fields, a sticky progress bar, "Check
-answer" that is enabled once a question is answered and then locks it, labelled
-Correct / Incorrect feedback, and a results summary with a per-question review.
-Bookify's type (Spectral, STIX Two Math via SVG) and navy accent carry the brand.
+The page opens on a start screen with two modes:
 
-Nothing is fetched or stored. The answers ship inside the page, so it suits
-self-study and practice, not a proctored exam.
+* **Practice** - one question at a time. A single-choice or true/false answer
+  is revealed the moment an option is chosen; multiple-choice, numeric and text
+  answers are revealed on "Check" (or Enter). Previous / Next and keyboard
+  shortcuts move through the deck, "Scramble" reshuffles questions and options,
+  and the end screen offers to practise the missed questions again.
+* **Exam** - every question on one page, nothing revealed until "Submit quiz";
+  then every answer, explanation and the score against the pass mark.
+
+Bookify's type (Spectral, STIX Two Math via SVG) and navy accent carry the
+brand. Nothing is fetched or stored. The answers ship inside the page, so it
+suits self-study and practice, not a proctored exam.
 """
 
 from __future__ import annotations
@@ -21,12 +26,16 @@ from bookify.quiz import model
 LETTERS = "ABCDEFGH"
 # Every string the interface itself can show, so the font subset covers it.
 UI_TEXT = (
-    "Check answer Submit quiz Try again Review answers Show model answer Correct Incorrect Correct answer "
-    "Model answer Compare your answer with the model answer. Your score points Passed Not passed yet "
-    "Question of answered Select one answer. Select all that apply. Enter a number. Type your answer. "
-    "Write your answer. Self-marked point points questions Pass mark Results Not answered True False "
-    "Practice quiz unit marked automatically "
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?()[]%+−-–—·±×÷=<>/'\"’“”…✓✗"
+    "Practice Exam Start practice Start exam Change mode Scramble Shuffled Previous Next Skip Finish Check "
+    "Show model answer I got it I missed it Correct Incorrect Not answered Skipped Correct answer Model answer "
+    "Compare your answer with the model answer. Your score points Passed Not passed yet Results Try again "
+    "Submit quiz Submit anyway? unanswered question questions Question of answered correct wrong "
+    "Select one answer. Select all that apply. Enter a number. Type your answer. Write your answer. "
+    "Self-marked point Pass mark marked automatically Recommended Practice complete Practise missed "
+    "Scramble and restart Take the exam Answers are revealed when you submit. One question at a time; "
+    "see the answer as soon as you choose. Answer everything, then submit for your score. "
+    "choose check / next move Ctrl Enter Shortcuts True False "
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?()[]%+−-–—·±×÷=<>/'\"’“”…✓✗←→↑↓"
 )
 
 HINTS = {
@@ -52,6 +61,10 @@ ICON_INFO = (
     '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" '
     'stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" fill="none" stroke="currentColor" '
     'stroke-width="1.9" stroke-linecap="round"/></svg>'
+)
+ICON_SKIP = (
+    '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" '
+    'stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2.2"/></svg>'
 )
 
 
@@ -85,7 +98,8 @@ def _options(question: dict[str, Any], svgs: dict[tuple[str, bool], str]) -> str
             f'<span class="mark mark-ok">{ICON_OK}<span class="visually-hidden">Correct answer</span></span>'
             f'<span class="mark mark-bad">{ICON_BAD}<span class="visually-hidden">Incorrect</span></span></label>'
         )
-    return f'<div class="options" role="{"group" if kind == "multiple" else "radiogroup"}" aria-labelledby="p-{qid}">{"".join(rows)}</div>'
+    role = "group" if kind == "multiple" else "radiogroup"
+    return f'<div class="options" role="{role}" aria-labelledby="p-{qid}">{"".join(rows)}</div>'
 
 
 def _response(question: dict[str, Any], svgs: dict[tuple[str, bool], str]) -> str:
@@ -102,8 +116,8 @@ def _response(question: dict[str, Any], svgs: dict[tuple[str, bool], str]) -> st
         )
     if kind == "short":
         return (
-            f'<div class="field"><input type="text" autocomplete="off" name="{qid}" '
-            f'aria-labelledby="p-{qid}" placeholder="Your answer"></div>'
+            f'<div class="field"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" '
+            f'name="{qid}" aria-labelledby="p-{qid}" placeholder="Your answer"></div>'
         )
     return (
         f'<div class="field"><textarea name="{qid}" rows="5" aria-labelledby="p-{qid}" '
@@ -113,6 +127,7 @@ def _response(question: dict[str, Any], svgs: dict[tuple[str, bool], str]) -> st
 
 def _question(number: int, total: int, question: dict[str, Any], svgs, answer_text) -> str:
     qid = question["id"]
+    kind = question["type"]
     pts = model.points(question)
     points = f"{pts:g} point{'' if pts == 1 else 's'}"
     if not model.scored(question):
@@ -121,27 +136,40 @@ def _question(number: int, total: int, question: dict[str, Any], svgs, answer_te
     body = [f'<p class="prompt" id="p-{qid}">{escape(question["prompt"])}</p>']
     if "equation" in question:
         body.append(_math(svgs, question["equation"], True))
-    body.append(f'<p class="hint">{HINTS[question["type"]]}</p>')
+    body.append(f'<p class="hint">{HINTS[kind]}</p>')
 
-    if question["type"] == "open":
-        answer_line = f'<p class="key"><strong>Model answer.</strong> {escape(answer_text(question))}</p>'
+    if kind == "open":
+        key = f'<p class="key"><strong>Model answer.</strong> {escape(answer_text(question))}</p>'
+    elif kind in model.CHOICE_TYPES:
+        # Letters follow the options as displayed, which change when scrambled.
+        key = '<p class="key"><strong>Correct answer:</strong> <span class="key-letters"></span></p>'
     else:
-        answer_line = f'<p class="key"><strong>Correct answer:</strong> {escape(answer_text(question))}</p>'
-    explain = [answer_line]
+        key = f'<p class="key"><strong>Correct answer:</strong> {escape(answer_text(question))}</p>'
+    explain = [key]
     if "explanation" in question:
         explain.append(f'<p>{escape(question["explanation"])}</p>')
     if "explanationEquation" in question:
         explain.append(_math(svgs, question["explanationEquation"], True))
-    button = "Show model answer" if question["type"] == "open" else "Check answer"
+    if kind == "open":
+        explain.append(
+            '<div class="selfmark" role="group" aria-label="Mark your answer">'
+            '<button type="button" class="btn btn-small" data-self="1">I got it</button>'
+            '<button type="button" class="btn btn-small" data-self="0">I missed it</button></div>'
+        )
+    # Practice reveals single-choice and true/false on selection; the rest need a deliberate check.
+    check = ""
+    if kind not in ("single", "truefalse"):
+        label = "Show model answer" if kind == "open" else "Check"
+        check = f'<div class="actions"><button type="button" class="btn btn-primary check" disabled>{label}</button></div>'
     return (
         f'<section class="card question" id="q-{qid}" data-question="{qid}" aria-labelledby="h-{qid}">'
-        f'<div class="q-head"><h2 id="h-{qid}">Question {number} <span class="of">of {total}</span></h2>'
+        f'<div class="q-head"><h2 id="h-{qid}" tabindex="-1">Question <span class="q-num">{number}</span> '
+        f'<span class="of">of <span class="q-total">{total}</span></span></h2>'
         f'<span class="pill">{points}</span></div>{topic}'
-        f'{"".join(body)}{_response(question, svgs)}'
-        f'<div class="feedback" role="status" hidden>'
+        f'{"".join(body)}{_response(question, svgs)}{check}'
+        f'<div class="feedback" hidden>'
         f'<p class="feedback-title"><span class="fb-icon"></span><span class="fb-text"></span></p>'
         f'{"".join(explain)}</div>'
-        f'<div class="actions"><button type="button" class="btn btn-primary check" disabled>{button}</button></div>'
         f"</section>"
     )
 
@@ -160,7 +188,12 @@ def _payload(quiz: model.Quiz) -> str:
         elif question["type"] != "open":
             item["answer"] = question["answer"]
         questions.append(item)
-    data = {"feedback": quiz.settings["feedback"], "passMark": quiz.settings.get("passMark"), "questions": questions}
+    data = {
+        "id": quiz.id,
+        "defaultMode": quiz.settings["defaultMode"],
+        "passMark": quiz.settings.get("passMark"),
+        "questions": questions,
+    }
     return json.dumps(data, sort_keys=True, ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -182,22 +215,44 @@ STYLE = """
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:4.5rem}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Bookify Spectral',Georgia,'Times New Roman',serif;font-size:1.0625rem;line-height:1.55}
+button{font:inherit}
+/* Top bar */
 .topbar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border)}
-.topbar-inner{max-width:44rem;margin:0 auto;padding:.7rem 1rem;display:flex;align-items:center;gap:1rem}
+.topbar-inner{max-width:44rem;margin:0 auto;padding:.6rem 1rem;display:flex;align-items:center;gap:.75rem;min-height:3.1rem}
 .topbar-title{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.mode-chip{font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:.12rem .6rem}
 .progress-label{font-size:.85rem;color:var(--muted);white-space:nowrap}
+.linkish{background:none;border:0;padding:.2rem .1rem;color:var(--primary);font-size:.88rem;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.linkish:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:3px}
 .bar{height:3px;background:var(--border)}
 .bar span{display:block;height:100%;width:0;background:var(--primary);transition:width .2s ease}
+body[data-mode="start"] .topbar .mode-chip,body[data-mode="start"] .topbar .progress-label,body[data-mode="start"] #change-mode,body[data-mode="start"] .bar{display:none}
 main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1rem}
+#deck{display:grid;gap:1rem}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow)}
+/* Start screen */
 .intro .eyebrow{margin:0 0 .35rem;font-size:.8rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--primary)}
 .intro h1{margin:0;font-size:2rem;font-weight:500;line-height:1.2}
 .intro .subtitle{margin:.35rem 0 0;color:var(--muted);font-size:1.1rem}
 .intro .instructions{margin:1rem 0 0}
 .facts{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 0;padding:0;list-style:none}
 .facts li{font-size:.85rem;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:.15rem .7rem}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:1.5rem}
+.mode-tile{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;text-align:left;padding:1rem 1.1rem;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);cursor:pointer}
+.mode-tile:hover{border-color:var(--primary);background:var(--primary-soft)}
+.mode-tile:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.mode-tile .mt-title{font-size:1.15rem;font-weight:600;display:flex;align-items:center;gap:.5rem}
+.mode-tile .mt-desc{font-size:.92rem;color:var(--muted);line-height:1.45}
+.mode-tile .mt-rec{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--on-primary);background:var(--primary);border-radius:999px;padding:.05rem .5rem}
+.mode-tile.recommended{border-color:var(--primary)}
+.exam-note{margin:1rem 0 0;padding:.6rem .8rem;border-radius:var(--radius-sm);background:var(--info-soft);color:var(--muted);font-size:.92rem}
+body:not([data-mode="start"]) .modes{display:none}
+body:not([data-mode="exam"]) .exam-note{display:none}
+body[data-mode="practice"] .intro{display:none}
+/* Question cards */
 .q-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:.6rem}
 .q-head h2{margin:0;font-size:.85rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--primary)}
+.q-head h2:focus{outline:0}
 .q-head .of{color:var(--subtle);font-weight:400}
 .pill{font-size:.8rem;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:.1rem .6rem;white-space:nowrap}
 .tag{display:inline-block;font-size:.8rem;color:var(--muted);margin:0 0 .5rem}
@@ -217,13 +272,13 @@ main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1re
 .option-body{flex:1}
 .mark{display:none;flex:none;margin-left:auto}
 .icon{width:1.25rem;height:1.25rem;display:block}
+.locked .option{cursor:default}
+.locked .option:hover{border-color:var(--border)}
+.locked .option:not(.is-correct):not(.is-wrong){opacity:.7}
 .locked .option.is-correct{border-color:var(--success);background:var(--success-soft)}
 .locked .option.is-correct .mark-ok{display:block;color:var(--success)}
 .locked .option.is-wrong{border-color:var(--danger);background:var(--danger-soft)}
 .locked .option.is-wrong .mark-bad{display:block;color:var(--danger)}
-.locked .option{cursor:default}
-.locked .option:hover{border-color:var(--border)}
-.locked .option:not(.is-correct):not(.is-wrong){opacity:.75}
 .field{display:flex;align-items:center;gap:.6rem}
 .field input,.field textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:.6rem .8rem;width:100%}
 .field input{height:3rem}
@@ -231,31 +286,54 @@ main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1re
 .field textarea{min-height:8rem;resize:vertical;line-height:1.5}
 .field input:focus,.field textarea:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:var(--primary)}
 .field input::placeholder,.field textarea::placeholder{color:var(--subtle)}
+.field input:disabled,.field textarea:disabled{opacity:1;color:var(--text);-webkit-text-fill-color:var(--text)}
+.field input:disabled::placeholder,.field textarea:disabled::placeholder{color:transparent;-webkit-text-fill-color:transparent}
 .field.is-correct input{border-color:var(--success);background:var(--success-soft)}
 .field.is-wrong input{border-color:var(--danger);background:var(--danger-soft)}
 .unit{color:var(--muted)}
-.actions{display:flex;gap:.75rem;margin-top:1.1rem;flex-wrap:wrap}
-.btn{font:inherit;font-size:.95rem;font-weight:600;min-height:2.6rem;padding:.45rem 1.15rem;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.actions{display:flex;gap:.75rem;margin-top:1.1rem;flex-wrap:wrap;align-items:center}
+.btn{font-size:.95rem;font-weight:600;min-height:2.6rem;padding:.45rem 1.15rem;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
 .btn:hover{background:var(--bg)}
 .btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .btn-primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
 .btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn:disabled:hover{background:var(--primary)}
+.btn-primary:disabled:hover{background:var(--primary)}
+.btn-small{min-height:2.2rem;padding:.3rem .85rem;font-size:.88rem}
+.btn.chosen{border-color:var(--primary);background:var(--primary-soft);opacity:1}
 .locked .check{display:none}
+body[data-mode="exam"] .question .actions{display:none}
 .feedback{margin-top:1rem;padding:.9rem 1rem;border-radius:var(--radius-sm);border:1px solid var(--border);border-left-width:4px;background:var(--info-soft)}
 .feedback p{margin:.3rem 0}
 .feedback-title{display:flex;align-items:center;gap:.5rem;font-weight:600;margin-top:0!important}
 .feedback.good{border-color:var(--success);background:var(--success-soft)}
 .feedback.good .feedback-title{color:var(--success)}
+.feedback p:not(.feedback-title){color:var(--text)}
 .feedback.bad{border-color:var(--danger);background:var(--danger-soft)}
 .feedback.bad .feedback-title{color:var(--danger)}
 .feedback.info{border-color:var(--primary)}
 .feedback.info .feedback-title{color:var(--primary)}
 .feedback.good .key{display:none}
+.selfmark{display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap}
+body[data-mode="exam"] .selfmark{display:none}
+/* Practice: one card at a time */
+body[data-mode="practice"] .question:not(.current){display:none}
+body[data-mode="start"] .question{display:none}
+.practice-bar{display:flex;align-items:center;gap:.75rem;margin-bottom:-.25rem}
+.practice-bar .tally{font-size:.9rem;color:var(--muted);margin-right:auto}
+body[data-finished] .practice-bar,body[data-finished] .shortcuts{display:none!important}
+.practice-nav{display:flex;align-items:center;gap:.75rem}
+.practice-nav .spacer{flex:1}
+.shortcuts{font-size:.8rem;color:var(--subtle);text-align:center}
+kbd{font-family:inherit;font-size:.78rem;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:4px;padding:0 .3rem;background:var(--surface);color:var(--muted)}
+@media (hover:none){.shortcuts{display:none}}
+body:not([data-mode="practice"]) .practice-only{display:none!important}
+body:not([data-mode="exam"]) .exam-only{display:none!important}
+.toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:.5rem 1rem;border-radius:999px;font-size:.9rem;z-index:10;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+/* End screens */
 .submit-card{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .submit-card p{margin:0;color:var(--muted)}
-.results h2{margin:0 0 .25rem;font-size:.85rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--primary)}
+.results h2,.summary h2{margin:0 0 .25rem;font-size:.85rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--primary)}
 .score{margin:0;font-size:1.25rem;font-weight:600}
 .score:focus{outline:0}
 .badge{display:inline-block;margin-top:.6rem;font-size:.85rem;font-weight:600;border-radius:999px;padding:.15rem .75rem;border:1px solid currentColor}
@@ -263,15 +341,21 @@ main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1re
 .badge.fail{color:var(--danger);background:var(--danger-soft)}
 .review{list-style:none;margin:1.1rem 0 0;padding:0;border-top:1px solid var(--border)}
 .review li{border-bottom:1px solid var(--border)}
-.review a{display:flex;align-items:center;gap:.6rem;padding:.6rem 0;color:var(--text);text-decoration:none}
-.review a:hover .r-name{text-decoration:underline}
+.review a,.review button{display:flex;width:100%;align-items:center;gap:.6rem;padding:.6rem 0;color:var(--text);text-decoration:none;background:none;border:0;text-align:left;cursor:pointer}
+.review a:hover .r-name,.review button:hover .r-name{text-decoration:underline}
 .review .r-name{flex:1}
 .review .r-pts{color:var(--muted);font-size:.9rem}
-.review .ok{color:var(--success)}.review .bad{color:var(--danger)}.review .na{color:var(--subtle)}
+.ok{color:var(--success)}.bad{color:var(--danger)}.na{color:var(--subtle)}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.on-submit .check{display:none}
-@media (max-width:30rem){.card{padding:1.15rem}.intro h1{font-size:1.65rem}.prompt{font-size:1.08rem}}
-@media print{body{background:#fff}.topbar,.actions,.submit-card,.results{display:none}.card{box-shadow:none;break-inside:avoid}}
+@media (max-width:30rem){
+  .card{padding:1.15rem}.intro h1{font-size:1.65rem}.prompt{font-size:1.08rem}.modes{grid-template-columns:1fr}
+  .practice-nav{position:sticky;bottom:0;background:var(--bg);padding:.6rem 0 .8rem;margin:0 -1rem;padding-left:1rem;padding-right:1rem;border-top:1px solid var(--border)}
+  .practice-nav .btn{flex:1}.practice-nav .spacer{display:none}
+  .topbar-title{display:none}
+}
+@media (prefers-reduced-motion:reduce){.bar span{transition:none}}
+@media print{body{background:#fff}.topbar,.actions,.submit-card,.results,.modes,.practice-only,.selfmark{display:none!important}
+  .question{display:block!important}.card{box-shadow:none;break-inside:avoid}}
 """
 
 SCRIPT = r"""
@@ -317,106 +401,376 @@ SCRIPT = r"""
   global.BookifyQuiz = {grade: grade, score: score};
   if (typeof document === 'undefined' || !document.getElementById('quiz-data')) return;
 
+  // ---- Page ----------------------------------------------------------------
   var data = JSON.parse(document.getElementById('quiz-data').textContent);
   var byId = {}; data.questions.forEach(function(q){ byId[q.id] = q; });
-  var main = document.querySelector('main');
-  var sections = Array.prototype.slice.call(document.querySelectorAll('.question'));
-  var OK = document.getElementById('icon-ok').innerHTML;
-  var BAD = document.getElementById('icon-bad').innerHTML;
-  var INFO = document.getElementById('icon-info').innerHTML;
+  var LETTERS = 'ABCDEFGH';
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var body = document.body;
+  var deck = $('#deck');
+  var cards = {}; $$('.question').forEach(function(c){ cards[c.dataset.question] = c; });
+  var originalOrder = data.questions.map(function(q){ return q.id; });
+  var originalOptions = {};
+  originalOrder.forEach(function(id){ originalOptions[id] = $$('.option', cards[id]); });
+  var ICON = {ok: $('#icon-ok').innerHTML, bad: $('#icon-bad').innerHTML, info: $('#icon-info').innerHTML, skip: $('#icon-skip').innerHTML};
+  var announcer = $('#announcer');
 
-  function controls(section){ return Array.prototype.slice.call(section.querySelectorAll('input,textarea')); }
-  function response(section){
+  var state = {mode: 'start', order: originalOrder.slice(), index: 0, results: {}, finished: false, submitted: false};
+
+  function controls(card){ return $$('input,textarea', card); }
+  function response(card){
     var values = [], text = '';
-    controls(section).forEach(function(c){
+    controls(card).forEach(function(c){
       if (c.type === 'radio' || c.type === 'checkbox') { if (c.checked) values.push(c.value); }
       else text = c.value;
     });
     return {values: values, text: text};
   }
-  function answered(section){ var r = response(section); return r.values.length > 0 || norm(r.text) !== ''; }
+  function answered(card){ var r = response(card); return r.values.length > 0 || norm(r.text) !== ''; }
+  function isLocked(card){ return card.classList.contains('locked'); }
+  function say(text){ announcer.textContent = ''; setTimeout(function(){ announcer.textContent = text; }, 30); }
+  var toastTimer;
+  function toast(text){
+    var t = $('#toast'); t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.hidden = true; }, 1600);
+  }
 
-  function reveal(section){
-    var q = byId[section.dataset.question];
-    var ok = grade(q, response(section));
-    var box = section.querySelector('.feedback');
-    var title = box.querySelector('.fb-text');
-    var icon = box.querySelector('.fb-icon');
-    box.classList.remove('good', 'bad', 'info');
-    if (ok === null) { box.classList.add('info'); title.textContent = 'Compare your answer with the model answer.'; icon.innerHTML = INFO; }
-    else if (ok) { box.classList.add('good'); title.textContent = 'Correct'; icon.innerHTML = OK; }
-    else { box.classList.add('bad'); title.textContent = answered(section) ? 'Incorrect' : 'Not answered'; icon.innerHTML = BAD; }
-    box.hidden = false;
+  function relabel(card){
+    $$('.option', card).forEach(function(label, i){ $('.letter', label).textContent = LETTERS[i]; });
+  }
+  function keyLetters(card, q){
+    var key = [].concat(q.answer), out = [];
+    $$('.option', card).forEach(function(label, i){ if (key.indexOf($('input', label).value) >= 0) out.push(LETTERS[i]); });
+    return out.join(', ');
+  }
+
+  function resetCard(card){
+    controls(card).forEach(function(c){ c.disabled = false; if (c.type === 'radio' || c.type === 'checkbox') c.checked = false; else c.value = ''; });
+    card.classList.remove('locked');
+    $$('.option', card).forEach(function(l){ l.classList.remove('is-correct', 'is-wrong'); });
+    var f = $('.field', card); if (f) f.classList.remove('is-correct', 'is-wrong');
+    $('.feedback', card).hidden = true;
+    $$('.selfmark button', card).forEach(function(b){ b.disabled = false; b.classList.remove('chosen'); });
+    var check = $('.check', card); if (check) check.disabled = true;
+  }
+
+  // Reveal one question: lock it, mark the options, show the explanation.
+  function reveal(card){
+    var q = byId[card.dataset.question];
+    var ok = grade(q, response(card));
+    var fb = $('.feedback', card);
+    fb.classList.remove('good', 'bad', 'info');
+    var title, icon;
+    if (ok === null) { fb.classList.add('info'); title = 'Compare your answer with the model answer.'; icon = ICON.info; }
+    else if (ok) { fb.classList.add('good'); title = 'Correct'; icon = ICON.ok; }
+    else { fb.classList.add('bad'); title = answered(card) ? 'Incorrect' : 'Not answered'; icon = ICON.bad; }
+    $('.fb-text', fb).textContent = title; $('.fb-icon', fb).innerHTML = icon;
+    var letters = $('.key-letters', fb);
+    if (letters) letters.textContent = keyLetters(card, q);
     if (q.type === 'single' || q.type === 'multiple' || q.type === 'truefalse') {
       var key = [].concat(q.answer);
-      section.querySelectorAll('.option').forEach(function(label){
-        var input = label.querySelector('input');
-        var right = key.indexOf(input.value) >= 0;
+      $$('.option', card).forEach(function(label){
+        var input = $('input', label), right = key.indexOf(input.value) >= 0;
         label.classList.toggle('is-correct', right);
         label.classList.toggle('is-wrong', input.checked && !right);
       });
     } else if (q.type !== 'open') {
-      var field = section.querySelector('.field');
+      var field = $('.field', card);
       field.classList.toggle('is-correct', ok === true);
-      field.classList.toggle('is-wrong', ok === false);
+      field.classList.toggle('is-wrong', ok === false && answered(card));
     }
-    section.classList.add('locked');
-    controls(section).forEach(function(c){ c.disabled = true; });
+    card.classList.add('locked');
+    controls(card).forEach(function(c){ c.disabled = true; });
+    fb.hidden = false;
     return ok;
   }
 
-  function progress(){
-    var done = sections.filter(answered).length;
-    document.querySelector('.progress-label').textContent = done + ' of ' + sections.length + ' answered';
-    document.querySelector('.bar span').style.width = (100 * done / sections.length) + '%';
-    document.querySelector('.submit-card p').textContent = done + ' of ' + sections.length + ' questions answered';
-    sections.forEach(function(s){ s.querySelector('.check').disabled = !answered(s); });
+  function setMode(mode){
+    state.mode = mode;
+    body.dataset.mode = mode;
+    $('.mode-chip').textContent = mode === 'practice' ? 'Practice' : mode === 'exam' ? 'Exam' : '';
   }
 
-  if (data.feedback === 'on-submit') main.classList.add('on-submit');
-  sections.forEach(function(section){
-    section.querySelector('.check').addEventListener('click', function(){ reveal(section); });
-  });
-  main.addEventListener('input', progress);
-  main.addEventListener('change', progress);
+  function inProgress(){
+    if (state.mode === 'exam') return !state.submitted && originalOrder.some(function(id){ return answered(cards[id]); });
+    if (state.mode === 'practice') return !state.finished && Object.keys(state.results).length > 0;
+    return false;
+  }
 
-  document.getElementById('submit').addEventListener('click', function(){
+  function restoreOriginal(){
+    originalOrder.forEach(function(id){
+      deck.appendChild(cards[id]);
+      var options = $('.options', cards[id]);
+      if (options && byId[id].type !== 'truefalse') originalOptions[id].forEach(function(l){ options.appendChild(l); });
+      relabel(cards[id]);
+    });
+  }
+  function resetAll(){
+    originalOrder.forEach(function(id){ resetCard(cards[id]); cards[id].classList.remove('current'); });
+    state.results = {}; state.finished = false; state.submitted = false; state.index = 0;
+    delete body.dataset.finished;
+    $('.results').hidden = true; $('.summary').hidden = true; $('.submit-card').hidden = false;
+  }
+  function numberCards(order){
+    order.forEach(function(id, i){
+      $('.q-num', cards[id]).textContent = i + 1;
+      $('.q-total', cards[id]).textContent = order.length;
+    });
+  }
+
+  // ---- Progress ------------------------------------------------------------
+  function progress(){
+    var label = $('.progress-label'), bar = $('.bar span');
+    if (state.mode === 'exam') {
+      var done = originalOrder.filter(function(id){ return answered(cards[id]); }).length;
+      label.textContent = done + ' of ' + originalOrder.length + ' answered';
+      bar.style.width = (100 * done / originalOrder.length) + '%';
+      $('.submit-card p').textContent = done + ' of ' + originalOrder.length + ' questions answered';
+    } else if (state.mode === 'practice') {
+      var seen = Object.keys(state.results).filter(function(id){ return state.order.indexOf(id) >= 0; }).length;
+      label.textContent = (state.finished ? state.order.length : state.index + 1) + ' of ' + state.order.length;
+      bar.style.width = (100 * seen / state.order.length) + '%';
+      var right = 0, wrong = 0;
+      state.order.forEach(function(id){ if (state.results[id] === true) right++; else if (state.results[id] === false) wrong++; });
+      $('.tally').textContent = right + ' correct · ' + wrong + ' wrong';
+    }
+    originalOrder.forEach(function(id){
+      var check = $('.check', cards[id]);
+      if (check) check.disabled = isLocked(cards[id]) || !answered(cards[id]);
+    });
+  }
+
+  // ---- Practice ------------------------------------------------------------
+  function current(){ return cards[state.order[state.index]]; }
+  function show(index, focus){
+    state.index = Math.max(0, Math.min(index, state.order.length - 1));
+    state.finished = false; delete body.dataset.finished;
+    state.order.forEach(function(id){ cards[id].classList.remove('current'); });
+    var card = current();
+    card.classList.add('current');
+    $('.summary').hidden = true; deck.hidden = false; $('.practice-nav').hidden = false;
+    updateNav();
+    progress();
+    if (focus !== false) {
+      // Type straight into a text answer on desktop; on touch, opening the keyboard uninvited is worse.
+      var field = !isLocked(card) && $('input[type=text],textarea', card);
+      if (field && window.matchMedia && matchMedia('(hover: hover)').matches) field.focus({preventScroll: true});
+      else $('h2', card).focus({preventScroll: true});
+    }
+    window.scrollTo(0, 0);
+  }
+  function updateNav(){
+    var card = current();
+    $('#prev').disabled = state.index === 0;
+    var next = $('#next'), last = state.index === state.order.length - 1;
+    next.textContent = last ? 'Finish' : isLocked(card) ? 'Next' : 'Skip';
+    next.classList.toggle('btn-primary', isLocked(card) || last);
+  }
+  function record(card, ok){
+    state.results[card.dataset.question] = ok;
+    updateNav(); progress();
+  }
+  function practiceReveal(card){
+    if (isLocked(card)) return;
+    var q = byId[card.dataset.question];
+    var ok = reveal(card);
+    if (ok === null) { say('Model answer shown. Mark whether you got it.'); }
+    else {
+      record(card, ok);
+      say(ok ? 'Correct.' : 'Incorrect. ' + ($('.key', card).textContent || ''));
+    }
+    if (q.type === 'open') { var b = $('.selfmark button', card); if (b) b.focus(); }
+    else $('#next').focus({preventScroll: true});
+    updateNav();
+  }
+  function next(){
+    if (state.index < state.order.length - 1) show(state.index + 1);
+    else finishPractice();
+  }
+  function prev(){ if (state.index > 0) show(state.index - 1); }
+
+  function shuffle(list){
+    for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = list[i]; list[i] = list[j]; list[j] = t; }
+    return list;
+  }
+  function scramble(){
+    if (Object.keys(state.results).length && !state.finished && !confirm('Scramble and start again? Your answers so far will be cleared.')) return;
+    resetAll();
+    state.order = shuffle(originalOrder.slice());
+    state.order.forEach(function(id){
+      deck.appendChild(cards[id]);
+      var options = $('.options', cards[id]);
+      if (options && byId[id].type !== 'truefalse') shuffle($$('.option', options)).forEach(function(l){ options.appendChild(l); });
+      relabel(cards[id]);
+    });
+    numberCards(state.order);
+    show(0);
+    toast('Shuffled');
+  }
+
+  function finishPractice(){
+    state.finished = true; body.dataset.finished = '';
+    deck.hidden = true; $('.practice-nav').hidden = true;
+    var right = 0, wrong = 0, skipped = 0, list = $('.summary .review');
+    list.innerHTML = '';
+    state.order.forEach(function(id, i){
+      var r = state.results[id];
+      if (r === true) right++; else if (r === false) wrong++; else skipped++;
+      var li = document.createElement('li');
+      var btn = document.createElement('button'); btn.type = 'button';
+      var mark = document.createElement('span');
+      mark.className = r === true ? 'ok' : r === false ? 'bad' : 'na';
+      mark.innerHTML = r === true ? ICON.ok : r === false ? ICON.bad : ICON.skip;
+      var name = document.createElement('span'); name.className = 'r-name'; name.textContent = 'Question ' + (i + 1);
+      var pts = document.createElement('span'); pts.className = 'r-pts';
+      pts.textContent = r === true ? 'Correct' : r === false ? 'Incorrect' : 'Skipped';
+      btn.appendChild(mark); btn.appendChild(name); btn.appendChild(pts);
+      btn.addEventListener('click', function(){ show(i); });
+      li.appendChild(btn); list.appendChild(li);
+    });
+    var missed = state.order.filter(function(id){ return state.results[id] !== true; });
+    $('.summary .score').textContent = right + ' of ' + state.order.length + ' correct';
+    var detail = [];
+    if (wrong) detail.push(wrong + ' wrong');
+    if (skipped) detail.push(skipped + ' skipped');
+    $('.summary .detail').textContent = detail.join(' · ');
+    var again = $('#practise-missed');
+    again.hidden = missed.length === 0;
+    again.textContent = 'Practise missed (' + missed.length + ')';
+    $('.summary').hidden = false;
+    progress();
+    $('.summary .score').focus({preventScroll: true});
+    window.scrollTo(0, 0);
+  }
+  function practiseMissed(){
+    var missed = state.order.filter(function(id){ return state.results[id] !== true; });
+    missed.forEach(function(id){ resetCard(cards[id]); delete state.results[id]; });
+    state.results = {};
+    state.finished = false;
+    state.order = missed;
+    state.order.forEach(function(id){ deck.appendChild(cards[id]); });
+    numberCards(state.order);
+    show(0);
+  }
+
+  // ---- Exam ----------------------------------------------------------------
+  function submitExam(){
+    var unanswered = originalOrder.filter(function(id){ return !answered(cards[id]); }).length;
+    if (unanswered && !confirm(unanswered + ' unanswered question' + (unanswered === 1 ? '' : 's') + '. Submit anyway?')) return;
     var responses = {};
-    sections.forEach(function(s){ responses[s.dataset.question] = response(s); reveal(s); });
+    originalOrder.forEach(function(id){ responses[id] = response(cards[id]); reveal(cards[id]); });
     var result = score(data, responses);
-    var card = document.querySelector('.results');
-    card.querySelector('.score').textContent = result.line;
-    var badge = card.querySelector('.badge');
-    if (result.passed === null) { badge.hidden = true; }
+    state.submitted = true;
+    var card = $('.results');
+    $('.score', card).textContent = result.line;
+    var badge = $('.badge', card);
+    if (result.passed === null) badge.hidden = true;
     else { badge.hidden = false; badge.className = 'badge ' + (result.passed ? 'pass' : 'fail'); badge.textContent = result.passed ? 'Passed' : 'Not passed yet'; }
-    card.querySelectorAll('.review li').forEach(function(li){
-      var q = byId[li.dataset.question];
-      var ok = result.results[q.id];
-      var mark = li.querySelector('.r-mark');
+    $$('.review li', card).forEach(function(li){
+      var q = byId[li.dataset.question], ok = result.results[q.id];
+      var mark = $('.r-mark', li);
       mark.className = 'r-mark ' + (ok === null ? 'na' : ok ? 'ok' : 'bad');
-      mark.innerHTML = ok === null ? INFO : ok ? OK : BAD;
-      li.querySelector('.r-pts').textContent = ok === null ? 'Self-marked' : fmt(ok ? q.points : 0) + ' / ' + fmt(q.points);
+      mark.innerHTML = ok === null ? ICON.info : ok ? ICON.ok : ICON.bad;
+      $('.r-pts', li).textContent = ok === null ? 'Self-marked' : fmt(ok ? q.points : 0) + ' / ' + fmt(q.points);
     });
     card.hidden = false;
-    document.querySelector('.submit-card').hidden = true;
+    $('.submit-card').hidden = true;
+    window.scrollTo(0, 0);
     card.scrollIntoView({block: 'start'});
-    card.querySelector('.score').focus({preventScroll: true});
+    $('.score', card).focus({preventScroll: true});
+  }
+
+  // ---- Mode switching --------------------------------------------------------
+  function start(mode){
+    resetAll();
+    restoreOriginal();
+    state.order = originalOrder.slice();
+    numberCards(state.order);
+    setMode(mode);
+    deck.hidden = false;
+    if (mode === 'practice') show(0);
+    else { progress(); window.scrollTo(0, 0); $('.intro h1').focus({preventScroll: true}); }
+  }
+  function toStart(){
+    if (inProgress() && !confirm('Leave this ' + state.mode + '? Your answers will be cleared.')) return;
+    resetAll(); restoreOriginal(); numberCards(originalOrder);
+    setMode('start');
+    window.scrollTo(0, 0);
+  }
+
+  // ---- Wiring ----------------------------------------------------------------
+  $$('[data-start]').forEach(function(b){ b.addEventListener('click', function(){ start(b.dataset.start); }); });
+  $('#change-mode').addEventListener('click', toStart);
+  $('#next').addEventListener('click', next);
+  $('#prev').addEventListener('click', prev);
+  $('#scramble').addEventListener('click', scramble);
+  $('#submit').addEventListener('click', submitExam);
+  $('#reset').addEventListener('click', function(){ start('exam'); });
+  $('#practise-missed').addEventListener('click', practiseMissed);
+  $('#restart-scrambled').addEventListener('click', function(){ state.finished = true; scramble(); });
+  $('#take-exam').addEventListener('click', function(){ start('exam'); });
+
+  originalOrder.forEach(function(id){
+    var card = cards[id], q = byId[id];
+    var check = $('.check', card);
+    if (check) check.addEventListener('click', function(){
+      if (state.mode === 'practice') practiceReveal(card);
+    });
+    if (q.type === 'single' || q.type === 'truefalse') {
+      $$('input', card).forEach(function(input){
+        input.addEventListener('change', function(){ if (state.mode === 'practice' && input.checked) practiceReveal(card); });
+      });
+    }
+    $$('.selfmark button', card).forEach(function(b){
+      b.addEventListener('click', function(){
+        if (state.mode !== 'practice') return;
+        $$('.selfmark button', card).forEach(function(x){ x.disabled = true; x.classList.toggle('chosen', x === b); });
+        record(card, b.dataset.self === '1');
+        $('#next').focus({preventScroll: true});
+      });
+    });
+  });
+  document.addEventListener('input', progress);
+  document.addEventListener('change', progress);
+
+  // Keyboard: practice only. Arrow keys on an option move focus without
+  // choosing, so moving through options never locks in an answer.
+  document.addEventListener('keydown', function(e){
+    if (state.mode !== 'practice' || state.finished || e.altKey || e.metaKey && e.key !== 'Enter' || e.ctrlKey && e.key !== 'Enter') return;
+    var card = current(), t = e.target;
+    var typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type === 'text'));
+    if (e.key === 'Enter') {
+      if (t && t.tagName === 'BUTTON') return;
+      if (t && t.tagName === 'TEXTAREA' && !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      if (isLocked(card)) next();
+      else { var check = $('.check', card); if (check && !check.disabled) practiceReveal(card); }
+      return;
+    }
+    if (typing) return;
+    if (t && t.tagName === 'INPUT' && (t.type === 'radio' || t.type === 'checkbox') && /^Arrow(Up|Down)$/.test(e.key)) {
+      e.preventDefault();
+      var inputs = $$('input', card), i = inputs.indexOf(t);
+      var to = inputs[i + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (to) to.focus();
+      return;
+    }
+    if (e.key === 'ArrowRight') { e.preventDefault(); next(); return; }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); return; }
+    if (isLocked(card)) return;
+    var k = e.key.length === 1 ? e.key.toUpperCase() : '';
+    var pos = '12345678'.indexOf(k); if (pos < 0) pos = LETTERS.indexOf(k);
+    if (pos >= 0 && k) {
+      var input = $$('input', card)[pos];
+      if (input && (input.type === 'radio' || input.type === 'checkbox')) { e.preventDefault(); input.focus(); input.click(); }
+    }
   });
 
-  document.getElementById('reset').addEventListener('click', function(){
-    sections.forEach(function(s){
-      controls(s).forEach(function(c){ c.disabled = false; if (c.type === 'radio' || c.type === 'checkbox') c.checked = false; else c.value = ''; });
-      s.classList.remove('locked');
-      s.querySelectorAll('.option').forEach(function(l){ l.classList.remove('is-correct', 'is-wrong'); });
-      var f = s.querySelector('.field'); if (f) f.classList.remove('is-correct', 'is-wrong');
-      s.querySelector('.feedback').hidden = true;
-    });
-    document.querySelector('.results').hidden = true;
-    document.querySelector('.submit-card').hidden = false;
-    progress();
-    window.scrollTo(0, 0);
-  });
-  progress();
+  window.addEventListener('beforeunload', function(e){ if (inProgress()) { e.preventDefault(); e.returnValue = ''; } });
+
+  setMode('start');
+  numberCards(originalOrder);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 """
 
@@ -433,18 +787,35 @@ def render(
     lang = escape(meta.get("language", "en"))
     title = escape(meta["title"])
     count = len(quiz.questions)
+    recommended = quiz.settings["defaultMode"]
 
     facts = [f"{count} question{'s' if count != 1 else ''}", f"{quiz.total_points():g} points"]
     if quiz.auto_points() != quiz.total_points():
         facts[-1] += f" ({quiz.auto_points():g} marked automatically)"
     if quiz.settings.get("passMark") is not None:
         facts.append(f"Pass mark {round(quiz.settings['passMark'] * 100)}%")
-    intro = [f'<p class="eyebrow">{escape(meta.get("author", "Quiz"))}</p>', f"<h1>{title}</h1>"]
+
+    def tile(mode: str, name: str, description: str) -> str:
+        rec = ' <span class="mt-rec">Recommended</span>' if mode == recommended else ""
+        cls = "mode-tile recommended" if mode == recommended else "mode-tile"
+        return (
+            f'<button type="button" class="{cls}" data-start="{mode}">'
+            f'<span class="mt-title">{name}{rec}</span><span class="mt-desc">{description}</span></button>'
+        )
+
+    intro = [f'<p class="eyebrow">{escape(meta.get("author", "Quiz"))}</p>', f'<h1 tabindex="-1">{title}</h1>']
     if "subtitle" in meta:
         intro.append(f'<p class="subtitle">{escape(meta["subtitle"])}</p>')
     if "instructions" in meta:
         intro.append(f'<p class="instructions">{escape(meta["instructions"])}</p>')
     intro.append('<ul class="facts">' + "".join(f"<li>{escape(fact)}</li>" for fact in facts) + "</ul>")
+    intro.append(
+        '<div class="modes">'
+        + tile("practice", "Practice", "One question at a time; see the answer as soon as you choose.")
+        + tile("exam", "Exam", "Answer everything, then submit for your score.")
+        + "</div>"
+    )
+    intro.append('<p class="exam-note">Exam mode. Answers are revealed when you submit.</p>')
 
     questions = "".join(
         _question(number, count, question, svgs, answer_text) for number, question in enumerate(quiz.questions, start=1)
@@ -459,20 +830,39 @@ def render(
         f'<html lang="{lang}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="generator" content="Bookify">'
-        f"<title>{title}</title><style>{font_css}\n{STYLE}</style></head><body>"
+        f"<title>{title}</title><style>{font_css}\n{STYLE}</style></head>"
+        '<body data-mode="start">'
         f'<div class="topbar"><div class="topbar-inner"><span class="topbar-title">{title}</span>'
-        '<span class="progress-label" aria-live="polite"></span></div>'
+        '<span class="mode-chip"></span><span class="progress-label"></span>'
+        '<button type="button" class="linkish" id="change-mode">Change mode</button></div>'
         '<div class="bar" aria-hidden="true"><span></span></div></div>'
-        f'<main><section class="card intro">{"".join(intro)}</section>{questions}'
-        '<section class="card submit-card"><p></p>'
-        '<button type="button" id="submit" class="btn btn-primary">Submit quiz</button></section>'
-        '<section class="card results" aria-labelledby="results-h" hidden><h2 id="results-h">Results</h2>'
+        f'<main><section class="card intro">{"".join(intro)}</section>'
+        '<div class="practice-bar practice-only"><span class="tally" aria-live="polite"></span>'
+        '<button type="button" class="btn btn-small" id="scramble" title="Shuffle the questions and options">Scramble</button></div>'
+        '<section class="card results exam-only" aria-labelledby="results-h" hidden><h2 id="results-h">Results</h2>'
         '<p class="score" tabindex="-1"></p><span class="badge" hidden></span>'
         f'<ul class="review">{review}</ul>'
         '<div class="actions"><button type="button" id="reset" class="btn">Try again</button></div></section>'
+        f'<div id="deck">{questions}</div>'
+        '<nav class="practice-nav practice-only" aria-label="Question navigation">'
+        '<button type="button" class="btn" id="prev">← Previous</button><span class="spacer"></span>'
+        '<button type="button" class="btn" id="next">Skip</button></nav>'
+        '<p class="shortcuts practice-only">Shortcuts: <kbd>1</kbd>–<kbd>8</kbd> choose · '
+        '<kbd>Enter</kbd> check / next · <kbd>←</kbd> <kbd>→</kbd> move</p>'
+        '<section class="card summary practice-only" aria-labelledby="summary-h" hidden>'
+        '<h2 id="summary-h">Practice complete</h2><p class="score" tabindex="-1"></p><p class="detail na"></p>'
+        '<ul class="review"></ul><div class="actions">'
+        '<button type="button" class="btn btn-primary" id="practise-missed">Practise missed</button>'
+        '<button type="button" class="btn" id="restart-scrambled">Scramble and restart</button>'
+        '<button type="button" class="btn" id="take-exam">Take the exam</button></div></section>'
+        '<section class="card submit-card exam-only"><p></p>'
+        '<button type="button" id="submit" class="btn btn-primary">Submit quiz</button></section>'
+
         "</main>"
+        '<div class="toast" id="toast" role="status" hidden></div>'
+        '<div class="visually-hidden" id="announcer" aria-live="assertive"></div>'
         f'<template id="icon-ok">{ICON_OK}</template><template id="icon-bad">{ICON_BAD}</template>'
-        f'<template id="icon-info">{ICON_INFO}</template>'
+        f'<template id="icon-info">{ICON_INFO}</template><template id="icon-skip">{ICON_SKIP}</template>'
         f'<script type="application/json" id="quiz-data">{_payload(quiz)}</script>'
         f"<script>{SCRIPT}</script></body></html>\n"
     )
