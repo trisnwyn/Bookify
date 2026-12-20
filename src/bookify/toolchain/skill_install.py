@@ -115,6 +115,22 @@ def _is_existing_bookify_install(target: Path) -> bool:
     return False
 
 
+# Directories whose presence in $HOME signals that an agent harness is installed.
+DETECT_MARKERS: dict[str, tuple[str, ...]] = {
+    "claude": (".claude",),
+    "codex": (".codex",),
+    "opencode": (".config", "opencode"),
+    "cursor": (".cursor",),
+    "antigravity": (".gemini",),
+}
+
+
+def detect_platforms(home: Path | None = None) -> list[str]:
+    """Return the agent platforms that appear to be installed for this user."""
+    base_home = (home or Path.home()).resolve()
+    return [name for name, parts in DETECT_MARKERS.items() if base_home.joinpath(*parts).is_dir()]
+
+
 def list_platforms(
     *,
     scope: str = "global",

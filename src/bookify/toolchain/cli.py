@@ -61,6 +61,18 @@ def _parser() -> argparse.ArgumentParser:
     skill_inst.add_argument("--no-commands", action="store_true", help="skip installing slash command templates")
     skill_inst.add_argument("--json", action="store_true")
 
+    setup = subparsers.add_parser(
+        "setup", help="one-step setup: install Typst, install the skill for detected agents, run doctor"
+    )
+    setup.add_argument(
+        "--platform",
+        choices=("auto", "claude", "codex", "opencode", "cursor", "antigravity", "all"),
+        default="auto",
+        help="agent platform(s) to install the skill for (default: auto-detect, falling back to all)",
+    )
+    setup.add_argument("--skip-typst", action="store_true", help="do not download the pinned Typst binary")
+    setup.add_argument("--json", action="store_true")
+
     toolchain = subparsers.add_parser("toolchain", help="report or verify the local toolchain")
     toolchain_sub = toolchain.add_subparsers(dest="toolchain_command", required=True)
     doctor_parser = toolchain_sub.add_parser("doctor", help="report pins, fonts, packages and interpreter")
@@ -80,6 +92,7 @@ def _parser() -> argparse.ArgumentParser:
     build.add_argument("--manuscript", type=Path)
     build.add_argument("--out", type=Path)
     build.add_argument("--offline", action="store_true")
+    build.add_argument("--cheatsheet", action="store_true", help="set compact two-column pages without cover or contents")
     build.add_argument("--draft", action="store_true", help="allow unconfirmed rights")
     build.add_argument("--build-dir", type=Path, default=Path("build"))
     build.add_argument("--workspace", type=Path, default=None, help="per-book workspace (or BOOKIFY_WORKSPACE)")
@@ -92,7 +105,6 @@ def _parser() -> argparse.ArgumentParser:
     build.add_argument("--json", action="store_true")
 
     manuscript = subparsers.add_parser("manuscript", help="check a manuscript against the contract")
-    build.add_argument("--cheatsheet", action="store_true", help="set compact two-column pages without cover or contents")
     manuscript_sub = manuscript.add_subparsers(dest="manuscript_command", required=True)
     check = manuscript_sub.add_parser("check", help="validate a manuscript and its assets")
     check.add_argument("--manuscript", type=Path, required=True)
@@ -232,6 +244,44 @@ def _toolchain_install(args: argparse.Namespace) -> int:
     else:
         print(f"typst ({payload['platform']}): {payload['status']} at {payload['path']}")
     return 0
+
+
+def _setup(args: argparse.Namespace) -> int:
+    from bookify.toolchain import doctor, skill_install, typst_install
+
+    payload: dict[str, Any] = {}
+    if not args.skip_typst:
+        payload["typst"] = typst_install.install_typst()
+    if args.platform == "auto":
+        platforms = skill_install.detect_platforms()
+        payload["detectedPlatforms"] = platforms
+        if not platforms:
+            platforms = ["claude", "codex", "opencode", "cursor", "antigravity"]
+    elif args.platform == "all":
+        platforms = ["claude", "codex", "opencode", "cursor", "antigravity"]
+    else:
+        platforms = [args.platform]
+    payload["skills"] = [skill_install.install_skill(name, overwrite=False) for name in platforms]
+    report = doctor.run(runtime.engine_root(), None, strict=None)
+    payload["doctor"] = report.as_dict()
+    payload["ok"] = report.ok
+    if args.json:
+        print(json.dumps(payload, indent=2, sort_keys=True))
+    else:
+        if "typst" in payload:
+            print(f"typst        {payload['typst']['status']} at {payload['typst']['path']}")
+        for item in payload["skills"]:
+            print(f"{item['platform']:12} skill installed -> {item['skillDir']}")
+        for check in report.checks:
+            if not check.is_local:
+                print(f"FAIL {check.identifier:20} {check.detail}")
+        if report.ok:
+            print("\nBookify is ready. In your agent, try:")
+            print('  /bookify-cheatsheet   (attach lecture slides or notes)')
+            print('  /bookify-teachable-textbook Turn lectures.pdf into a course book with a practice workbook')
+        else:
+            print("\nSetup finished with problems above; fix them and run `bookify toolchain doctor`.")
+    return 0 if report.ok else 3
 
 
 def _figures_contact_sheet(args: argparse.Namespace) -> int:
@@ -594,6 +644,7 @@ def _build(args: argparse.Namespace) -> int:
         args.build_dir,
         offline=args.offline,
         draft=args.draft,
+        cheatsheet=args.cheatsheet,
         workspace=workspace,
         sandbox=args.sandbox,
     )
@@ -644,7 +695,6 @@ def _skill_list(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps({"ok": True, "scope": args.scope, "platforms": rows}, indent=2, sort_keys=True))
     else:
-        cheatsheet=args.cheatsheet,
         for row in rows:
             mark = "installed" if row["installed"] else "not installed"
             print(f"{row['platform']:12} {mark:14} {row['skillDir']}")
@@ -684,6 +734,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _skill_list(args)
         if args.command == "skill" and args.skill_command == "install":
             return _skill_install(args)
+        if args.command == "setup":
+            return _setup(args)
         if args.command == "toolchain" and args.toolchain_command == "doctor":
             return _toolchain_doctor(args)
         if args.command == "toolchain" and args.toolchain_command == "install":

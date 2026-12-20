@@ -24,15 +24,10 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
 }
 
 if (Get-Command bookify -ErrorAction SilentlyContinue) {
-    Write-Host "Installing pinned Typst binary for Windows..."
-    bookify toolchain install
     bookify --version
-    Write-Host ""
-    Write-Host "Bookify CLI installed! Next, install the AI-agent skill for your platform:"
-    Write-Host "  bookify skill install --platform all"
-    Write-Host "  # or: npx skills add $Repo"
+    Write-Host "Running one-step setup (Typst + skill for detected agents + doctor)..."
+    bookify setup
 } else {
     Write-Host "Bookify installed. Restart your shell (or add uv/Python Scripts to PATH), then run:"
-    Write-Host "  bookify toolchain install"
-    Write-Host "  bookify skill install --platform all"
+    Write-Host "  bookify setup"
 }

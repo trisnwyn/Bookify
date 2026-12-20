@@ -6,15 +6,15 @@ All runs below execute the **exact same standardized Bookify benchmark prompt** 
 
 ## Measured Results (v0.2.1, November 2026)
 
-| Harness | Model | Status | Wall Time | Build Attempts | Pages (A4) | `verify` Gate | Max Caption Δ | Warnings | Cost / Tokens | PDF SHA-256 (prefix) |
-| --- | --- | --- | ---: | ---: | ---: | --- | ---: | --- | --- | --- |
-| **Google Antigravity** | Gemini Hydrogen | Benchmarked | **235 s** (3m 55s) | 7 | 8 | `pass` (18/18) | `0.784 pt` | 3 answered in `review-notes.json` | Not recorded | `0c9c1ce94432…` |
-| **OpenAI Codex** | GPT 6 Luna | Benchmarked | **421 s** (7m 01s) | 2 | 9 | `pass` (18/18) | `0.784 pt` | 2 (`rhythm:unmeasured:h2`, `h3`) | Not recorded | `7b2cfc7790f6…` |
-| **Google Antigravity** | Gemini Neon | Benchmarked | **596 s** (9m 56s) | 6 | 9 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | Not recorded | `092815937d8d…` |
-| **OpenAI Codex** | GPT 6.2 Sol | Benchmarked | **651 s** (10m 51s) | 6 | 8 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | Not recorded | `418cdabc93d6…` |
-| **Cursor** | Grok 4.7 | Benchmarked | **697 s** (11m 37s) | 3 | 10 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | Not recorded | `5403a8fe9c64…` |
-| **OpenCode** | DeepSeek V4.1 Flash 1017 | Benchmarked | **1083 s** (18m 03s) | 5 | 14 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | Not recorded | `5e95e47e0545…` |
-| **Claude Code** | — | Un-benchmarked | — | — | — | — | — | — | — | — |
+| Harness | Model | Status | Wall Time | Build Attempts | Pages (A4) | `verify` Gate | Max Caption Δ | Warnings | PDF SHA-256 (prefix) |
+| --- | --- | --- | ---: | ---: | ---: | --- | ---: | --- | --- |
+| **Google Antigravity** | Gemini Hydrogen | Benchmarked | **235 s** (3m 55s) | 7 | 8 | `pass` (18/18) | `0.784 pt` | 3 answered in `review-notes.json` | `0c9c1ce94432…` |
+| **Claude Code** | Opus 5.5 | Benchmarked | **355 s** (5m 55s) | 6 | 9 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | `4542fc0a28d1…` |
+| **OpenAI Codex** | GPT 6 Luna | Benchmarked | **421 s** (7m 01s) | 2 | 9 | `pass` (18/18) | `0.784 pt` | 2 (`rhythm:unmeasured:h2`, `h3`) | `7b2cfc7790f6…` |
+| **Google Antigravity** | Gemini Neon | Benchmarked | **596 s** (9m 56s) | 6 | 9 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | `092815937d8d…` |
+| **OpenAI Codex** | GPT 6.2 Sol | Benchmarked | **651 s** (10m 51s) | 6 | 8 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | `418cdabc93d6…` |
+| **Cursor** | Grok 4.7 | Benchmarked | **697 s** (11m 37s) | 3 | 10 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | `5403a8fe9c64…` |
+| **OpenCode** | DeepSeek V4.1 Flash 1017 | Benchmarked | **1083 s** (18m 03s) | 5 | 14 | `pass` (18/18) | `0.784 pt` | `0` (`[]`) | `5e95e47e0545…` |
 
 ### Run Details & Provenance
 
@@ -22,6 +22,9 @@ All runs below execute the **exact same standardized Bookify benchmark prompt** 
   - Build breakdown: 1 Typst `diff` → `partial` syntax fix, 2 initial builds, 2 chart-label overlap fixes on `t=1..6`, 2 final deterministic builds.
   - Answered warnings in `review-notes.json`: `rhythm:unmeasured:h2`, `rhythm:unmeasured:h3`, `readability:wordsPerPage:page=7`.
   - Full PDF SHA-256: `0c9c1ce944320ac8da7200573e387079556b2cbc3839007353277daf420bddde`
+- **Claude Code / Opus 5.5 (`355 s`, 9 pages, 6 builds):**
+  - Zero warnings across all 18 checks, byte-identical offline rebuild, `0.784 pt` max caption delta.
+  - Full PDF SHA-256: `4542fc0a28d164371b8687516c65ffd8770610e4a7b8ee2d24627759985ca60b`
 - **OpenAI Codex / GPT 6 Luna (`421 s`, 9 pages, 2 builds):**
   - Completed in just 2 offline builds (initial + byte-identical comparison rebuild), `0.784 pt` max caption delta.
   - Warnings: `rhythm:unmeasured:h2`, `rhythm:unmeasured:h3`.
@@ -41,10 +44,10 @@ All runs below execute the **exact same standardized Bookify benchmark prompt** 
 
 ## Key Observations
 
-1. **100 % `gate: pass` across 6 models and 4 harnesses:** Google Antigravity, OpenAI Codex, Cursor, and OpenCode all drove the full schema → Typst → visual inspection → 18-check verification loop to deterministic `gate: pass` without human intervention (4 of 6 runs achieved zero warnings).
+1. **100 % `gate: pass` across 7 models and all 5 harnesses:** Claude Code, Google Antigravity, OpenAI Codex, Cursor, and OpenCode all drove the full schema → Typst → visual inspection → 18-check verification loop to deterministic `gate: pass` without human intervention (5 of 7 runs achieved zero warnings).
 2. **Tight geometric consistency (`0.784 pt` max caption delta):** Every completed run hit the exact same `0.784 pt` maximum centering delta (well inside the `±2.0 pt` tolerance) across formulas, charts, diagrams, and tables.
 3. **Fast convergence and self-correction:** Codex (`GPT 6 Luna`, 2 builds) and Cursor (`Grok 4.7`, 3 builds, 0 warnings) passed in minimal build cycles, while agents catching chart-label overlaps or Typst symbol mistakes (`diff` → `partial`) self-corrected autonomously via visual contact sheets before final verification.
 
 ## How to Reproduce or Contribute a Harness Run
 
-Pre-install Bookify (`install.sh` / `install.ps1` + `bookify skill install`), open a **fresh conversation** in an empty directory, and run the standardized benchmark task (`book.yaml` → double offline `build` → Pillow `contact-sheet` → `verify` → `benchmark-result.json`). Pull requests adding **Claude Code** or token/USD cost measurements are welcome.
+Pre-install Bookify (`install.sh` / `install.ps1` + `bookify skill install`), open a **fresh conversation** in an empty directory, and paste the standardized prompt from [`benchmark-prompt.md`](benchmark-prompt.md) (`book.yaml` → double offline `build` → Pillow `contact-sheet` → `verify` → `benchmark-result.json`). Pull requests adding repeat runs are welcome.

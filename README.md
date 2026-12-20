@@ -12,6 +12,19 @@ Works out of the box with **Claude Code**, **OpenAI Codex**, **OpenCode**, **Cur
   <sub>20-second demo (<a href="docs/previews/bookify-demo.mp4">watch HD MP4</a>) — 5 scattered lecture files → 1 command → 1 verified publication-grade book &amp; workbook.</sub>
 </p>
 
+## Quick Start for Teachers, TAs & Course Creators
+
+Turn a semester of lecture slides into a **course book plus a printable practice workbook**, or a one-page **exam cheatsheet**, in one agent command:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/trisnwyn/Bookify/main/install.sh | sh   # installs engine + Typst, adds the skill to your detected agents
+```
+
+Then, in Claude Code, Codex, Cursor, OpenCode or Antigravity:
+
+- `/bookify-cheatsheet` + attach your slides → a dense two-column A4 reference sheet that keeps every formula, condition and exception.
+- `/bookify-teachable-textbook Turn lectures/*.pdf into a course book with worked examples and a practice workbook` → a verified PDF/A book with real handwriting space for students.
+
 ## Before & After: AI-Slop PDF vs. Classic Bookify Page
 
 <p align="center">
@@ -29,6 +42,16 @@ Works out of the box with **Claude Code**, **OpenAI Codex**, **OpenCode**, **Cur
 
 ---
 
+## Cheatsheets
+
+Attach your source and run `/bookify-cheatsheet`, or ask Bookify to “turn these slides into a one-page cheatsheet, keeping formulas, conditions and exceptions.” The agent condenses the source in either authoring mode. The layout uses two continuous A4 columns, 8.8 pt Spectral, fine section rules and compact tables, with no cover, contents or answer spaces.
+
+```sh
+bookify build --cheatsheet --offline --manuscript book.yaml --out dist/cheatsheet.pdf
+```
+
+The flag typesets all submitted material. Long manuscripts flow onto additional pages. Use the same flag for the comparison build and supply the matching build report to `bookify verify`. Sheet checks cover text retention, column bounds and caption placement in place of book-specific layout checks.
+
 ## Why Bookify?
 
 Hand your AI coding agent a PDF, slide deck, or research notes and ask for a finished book. Instead of dumping unstyled Markdown into a generic HTML-to-PDF wrapper, the **`92 KB` Bookify skill** gives your agent:
@@ -41,16 +64,6 @@ Hand your AI coding agent a PDF, slide deck, or research notes and ask for a fin
 - **Closed-loop visual verification:** The skill instructs your agent to render a contact sheet (pure-Python Pillow — no ImageMagick), visually inspect every page, fix layout/label defects, and pass **18 automated checks** (offline determinism, glyph coverage, caption centering, heading rhythm, readability, and provenance) before handing you the final PDF.
 
 ---
-
-## Cheatsheets
-
-Attach your source and run `/bookify-cheatsheet`, or ask Bookify to “turn these slides into a one-page cheatsheet, keeping formulas, conditions and exceptions.” The agent condenses the source in either authoring mode. The layout uses two continuous A4 columns, 8.8 pt Spectral, fine section rules and compact tables, with no cover, contents or answer spaces.
-
-```sh
-bookify build --cheatsheet --offline --manuscript book.yaml --out dist/cheatsheet.pdf
-```
-
-The flag typesets all submitted material. Long manuscripts flow onto additional pages. Use the same flag for the comparison build and supply the matching build report to `bookify verify`. Sheet checks cover text retention, column bounds and caption placement in place of book-specific layout checks.
 
 ## Install Bookify
 
@@ -111,9 +124,10 @@ curl -fsSL https://raw.githubusercontent.com/trisnwyn/Bookify/main/install.sh | 
 irm https://raw.githubusercontent.com/trisnwyn/Bookify/main/install.ps1 | iex
 ```
 
-*(You can also install or sync the skill across all 5 harnesses via the CLI at any time:)*
+*(The installer finishes by running `bookify setup`, which installs Typst, adds the skill to every agent it detects in your home directory, and runs the doctor. You can re-run it or target specific harnesses at any time:)*
 
 ```bash
+bookify setup                              # auto-detect agents; or --platform claude|codex|opencode|cursor|antigravity|all
 bookify skill install --platform all       # claude, codex, opencode, cursor, antigravity
 bookify toolchain doctor --json            # verify Typst, fonts, packages, and Poppler
 bookify fonts install cjk                  # optional: only needed for Japanese/CJK books
@@ -128,6 +142,7 @@ Once installed, invoke a slash command (in Claude Code / OpenCode) or describe w
 | Command / Prompt Mode | Behaviour |
 | --- | --- |
 | `/bookify` *(default)* | **`source-faithful`** — turns your attached PDF/slides into a cleanly typeset book in original order with zero invented material. |
+| `/bookify-cheatsheet` | **`source-faithful`** — Condense the source into a compact reference sheet. Aim for one A4 page. |
 | `/bookify-source-faithful` | Explicit **`source-faithful`** entry. |
 | `/bookify-teachable-textbook` | **`teachable`** — transforms your source into a standalone textbook or practice workbook with worked examples, explanations, and human-friendly exercises. |
 
@@ -139,18 +154,17 @@ Example prompts:
 
 ## Agent Benchmarks (v0.2.1)
 
-Standardized end-to-end benchmark: each agent authors, visually inspects, and verifies the same 3-chapter + appendix monograph & exercise workbook (*"Gradient Descent and Regularised Regression"*, `teachable` mode) from a clean directory. Full protocol and SHA-256 provenance in [`docs/benchmarks.md`](docs/benchmarks.md).
+Standardized end-to-end benchmark: each agent authors, visually inspects, and verifies the same 3-chapter + appendix monograph & exercise workbook (*"Gradient Descent and Regularised Regression"*, `teachable` mode) from a clean directory. Full protocol and SHA-256 provenance in [`docs/benchmarks.md`](docs/benchmarks.md); the exact copy-paste prompt is in [`docs/benchmark-prompt.md`](docs/benchmark-prompt.md).
 
-| Harness | Model | Wall Time | Builds | Pages (A4) | `verify` Gate | Max Caption Δ | Warnings | Cost / Tokens |
-| `/bookify-cheatsheet` | **`source-faithful`** — Condense the source into a compact reference sheet. Aim for one A4 page. |
-| --- | --- | ---: | ---: | ---: | --- | ---: | --- | --- |
-| **Google Antigravity** | Gemini Hydrogen | **235 s** (3m 55s) | 7 | 8 | `pass` (18/18) | `0.784 pt` | 3 answered | Not recorded |
-| **OpenAI Codex** | GPT 6 Luna | **421 s** (7m 01s) | 2 | 9 | `pass` (18/18) | `0.784 pt` | 2 (`h2`, `h3`) | Not recorded |
-| **Google Antigravity** | Gemini Neon | **596 s** (9m 56s) | 6 | 9 | `pass` (18/18) | `0.784 pt` | `0` | Not recorded |
-| **OpenAI Codex** | GPT 6.2 Sol | **651 s** (10m 51s) | 6 | 8 | `pass` (18/18) | `0.784 pt` | `0` | Not recorded |
-| **Cursor** | Grok 4.7 | **697 s** (11m 37s) | 3 | 10 | `pass` (18/18) | `0.784 pt` | `0` | Not recorded |
-| **OpenCode** | DeepSeek V4.1 Flash 1017 | **1083 s** (18m 03s) | 5 | 14 | `pass` (18/18) | `0.784 pt` | `0` | Not recorded |
-| **Claude Code** | — | Un-benchmarked | — | — | — | — | — | — |
+| Harness | Model | Wall Time | Builds | Pages (A4) | `verify` Gate | Max Caption Δ | Warnings |
+| --- | --- | ---: | ---: | ---: | --- | ---: | --- |
+| **Google Antigravity** | Gemini Hydrogen | **235 s** (3m 55s) | 7 | 8 | `pass` (18/18) | `0.784 pt` | 3 answered |
+| **Claude Code** | Opus 5.5 | **355 s** (5m 55s) | 6 | 9 | `pass` (18/18) | `0.784 pt` | `0` |
+| **OpenAI Codex** | GPT 6 Luna | **421 s** (7m 01s) | 2 | 9 | `pass` (18/18) | `0.784 pt` | 2 (`h2`, `h3`) |
+| **Google Antigravity** | Gemini Neon | **596 s** (9m 56s) | 6 | 9 | `pass` (18/18) | `0.784 pt` | `0` |
+| **OpenAI Codex** | GPT 6.2 Sol | **651 s** (10m 51s) | 6 | 8 | `pass` (18/18) | `0.784 pt` | `0` |
+| **Cursor** | Grok 4.7 | **697 s** (11m 37s) | 3 | 10 | `pass` (18/18) | `0.784 pt` | `0` |
+| **OpenCode** | DeepSeek V4.1 Flash 1017 | **1083 s** (18m 03s) | 5 | 14 | `pass` (18/18) | `0.784 pt` | `0` |
 
 ---
 
@@ -179,6 +193,7 @@ Your agent drives these commands automatically; you can also run them directly f
 | Command | Purpose |
 | --- | --- |
 | `bookify --version` | Print installed engine version |
+| `bookify setup [--platform auto\|…]` | One-step onboarding: Typst + skill for detected agents + doctor |
 | `bookify skill list \| install` | List or install the portable skill across agent platforms |
 | `bookify toolchain install \| doctor` | Install pinned Typst `0.15.1` or check the local stack |
 | `bookify fonts status \| install cjk` | Check or install the optional Noto Serif CJK JP font pack |

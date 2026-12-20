@@ -29,15 +29,11 @@ else
   python3 -m pip install --user --upgrade "$WHEEL_URL"
 fi
 
-echo "Installing pinned Typst binary for this OS/architecture..."
 if command -v bookify >/dev/null 2>&1; then
-  bookify toolchain install
   bookify --version
-  echo ""
-  echo "Bookify CLI installed! Next, install the AI-agent skill for your platform:"
-  echo "  bookify skill install --platform all"
-  echo "  # or: npx skills add ${REPO}"
+  echo "Running one-step setup (Typst + skill for detected agents + doctor)..."
+  bookify setup || echo "Setup reported problems above (often Poppler); fix them, then run: bookify toolchain doctor"
 else
   echo "Bookify installed. Ensure your Python/uv tool bin directory is on PATH, then run:"
-  echo "  bookify toolchain install && bookify skill install --platform all"
+  echo "  bookify setup"
 fi
