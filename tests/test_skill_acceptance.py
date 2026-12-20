@@ -45,6 +45,7 @@ EXPECTED = {
     "bookify-source-faithful": "source-faithful",
     "bookify-teachable-textbook": "teachable",
     "bookify-cheatsheet": "source-faithful",
+    "bookify-quiz": "teachable",
 }
 TEACHING_KINDS = {"explain", "example", "assessment", "glossary"}
 TEACHING_BLOCK_KINDS = {
@@ -121,7 +122,7 @@ def mode_question(text: str) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def test_invocation_fixture_is_public_safe_and_covers_four_entries() -> None:
+def test_invocation_fixture_is_public_safe_and_covers_five_entries() -> None:
     data = invocations()
     assert data["schemaVersion"] == "1.0"
     assert data["source"]["path"] == "fixtures/agent-skill/source.pdf"
@@ -152,8 +153,8 @@ def test_invocation_fixture_is_public_safe_and_covers_four_entries() -> None:
 
 
 def test_default_alias_maps_to_source_faithful_and_adds_no_third_mode() -> None:
-    # Four entries, two modes: the alias is a mapping, not another mode.
-    assert len(EXPECTED) == 4
+    # Five entries, two modes: the alias is a mapping, not another mode.
+    assert len(EXPECTED) == 5
     assert set(EXPECTED.values()) == set(MODES)
     assert EXPECTED["bookify"] == "source-faithful"
 

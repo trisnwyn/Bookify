@@ -9,9 +9,21 @@
   "notes": [
     "Composer attachments are supplied separately and are listed here, not expanded from @path text.",
     "Arguments are prompt text handed to the agent, never shell input.",
-    "Four command entries select exactly two modes: source-faithful (default alias) and teachable."
+    "Five command entries select exactly two modes: source-faithful (default alias) and teachable."
   ],
   "cases": [
+    {
+      "id": "quiz",
+      "command": "bookify-quiz",
+      "expect": {
+        "mode": "teachable",
+        "conflict": false,
+        "otherEntry": null,
+        "preserved": ["ten questions", "interactive", "dist/harbour quiz.html"]
+      },
+      "arguments": "Make ten questions on the harbour notes as an interactive quiz. Save to dist/harbour quiz.html.",
+      "attachments": ["source.pdf"]
+    },
     {
       "id": "cheatsheet",
       "command": "bookify-cheatsheet",

@@ -1,6 +1,6 @@
 # Modes and playbooks
 
-Four commands share two authoring modes. The cheatsheet layout adds no third mode. The command entry chooses the mode;
+Five commands share two authoring modes. The cheatsheet layout and the quiz output add no third mode. The command entry chooses the mode;
 the mode decides what may be added to the source.
 
 ## Entry and authority
@@ -9,6 +9,7 @@ the mode decides what may be added to the source.
 | --- | --- | --- |
 | `/bookify` | `source-faithful` | Default alias. Preserves source order and coverage. |
 | `/bookify-cheatsheet` | `source-faithful` | Condense the source into a compact reference sheet. Aim for one A4 page. |
+| `/bookify-quiz` | `teachable` | Practice quiz as interactive HTML, printable PDF, or both. Questions stay answerable from the source. |
 | `/bookify-source-faithful` | `source-faithful` | Explicit strict entry. |
 | `/bookify-teachable-textbook` | `teachable` | Explicit teachable entry. |
 

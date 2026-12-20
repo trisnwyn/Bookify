@@ -1,0 +1,65 @@
+schemaVersion: "1.0"
+id: regularised-regression-check
+mode: teachable
+metadata:
+  title: Regularised Regression
+  subtitle: Practice quiz
+  language: en
+  instructions: Answer every question. Show your working for the numeric and open questions.
+settings:
+  answerKey: end
+  feedback: immediate
+  passMark: 0.7
+questions:
+  - id: ridge-normal-equations
+    type: single
+    topic: Ridge
+    prompt: Which linear system does the ridge minimiser satisfy?
+    options:
+      - id: a
+        math: "A^top A hat(x) = A^top y"
+      - id: b
+        math: "(A^top A + lambda I) hat(x) = A^top y"
+      - id: c
+        math: "(A A^top + lambda I) hat(x) = y"
+    answer: b
+    explanation: The penalty adds lambda times the identity to the normal-equation matrix, which makes it invertible for every lambda greater than zero.
+    sources: [{locator: "brief#2"}]
+  - id: lasso-properties
+    type: multiple
+    topic: Lasso
+    prompt: Which statements about the lasso objective are true?
+    equation: "F(x) = 1/2 norm(A x - y)_2^2 + lambda norm(x)_1"
+    options:
+      - id: convex
+        text: It is convex.
+      - id: smooth
+        text: It is differentiable everywhere.
+      - id: sparse
+        text: It tends to produce sparse solutions.
+    answer: [convex, sparse]
+    explanation: The l1 norm is convex but has a kink at zero, and that kink is what drives coefficients exactly to zero.
+    sources: [{locator: "brief#3"}]
+  - id: condition-squared
+    type: truefalse
+    prompt: Forming the normal equations squares the condition number of A.
+    answer: true
+    explanationEquation: "kappa_2(A^top A) = kappa_2(A)^2"
+    sources: [{locator: "brief#6"}]
+  - id: soft-threshold
+    type: numeric
+    prompt: "Apply soft-thresholding with tau = 0.5 to v = 1.8. What is the result?"
+    answer: {value: 1.3, tolerance: 0.001}
+    explanation: Since v is larger than tau, the result is v minus tau.
+    sources: [{locator: "brief#4"}]
+  - id: fista-rate
+    type: short
+    prompt: Name the accelerated variant of ISTA that reaches an O(1/t²) objective gap.
+    answer: [FISTA, fast ISTA]
+    sources: [{locator: "brief#5"}]
+  - id: why-damping
+    type: open
+    points: 2
+    prompt: Explain in two or three sentences why ridge damping improves the conditioning of the problem.
+    answer: Adding lambda to every squared singular value lifts the smallest one away from zero, so the ratio of the largest to the smallest shrinks to (sigma_max² + lambda)/(sigma_min² + lambda).
+    sources: [{locator: "brief#6"}]

@@ -1,4 +1,4 @@
-"""Tasks 57 and 67 (partial): the four real slash-command prompt templates.
+"""Tasks 57 and 67 (partial): the five real slash-command prompt templates.
 
 The tests load the actual Markdown assets from the canonical command directory.
 A mention of a command in ``SKILL.md`` is not evidence that the command exists.
@@ -22,6 +22,7 @@ EXPECTED = {
     "bookify-source-faithful": "source-faithful",
     "bookify-teachable-textbook": "teachable",
     "bookify-cheatsheet": "source-faithful",
+    "bookify-quiz": "teachable",
 }
 
 # A quoted argument fixture with language, audience, citation and output
@@ -68,7 +69,7 @@ def occurrences(text: str, needle: str) -> list[int]:
         start = index + len(needle)
 
 
-def test_exactly_four_canonical_command_assets_for_two_modes() -> None:
+def test_exactly_five_canonical_command_assets_for_two_modes() -> None:
     assert COMMANDS.is_dir(), "canonical command directory is missing"
     names = {path.stem for path in COMMANDS.glob("*.md")}
     assert names == set(EXPECTED), f"unexpected command assets: {sorted(names)}"
@@ -222,4 +223,11 @@ def test_cheatsheet_requests_compact_verified_output() -> None:
     body = flat_body("bookify-cheatsheet")
     for requirement in ("one a4 page", "--cheatsheet", "both offline builds", "inspect every page",
                         "verify", "preserve coverage", "no outside material", "no source"):
+        assert requirement in body
+
+
+def test_quiz_offers_html_or_pdf_and_requires_anchored_questions() -> None:
+    body = flat_body("bookify-quiz")
+    for requirement in ("interactive", "printable", "both", "ask once", "answerable from that source",
+                        "source anchor", "explanation", "offline", "quiz gate passes"):
         assert requirement in body

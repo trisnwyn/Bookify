@@ -27,7 +27,7 @@ def test_portable_skill_tree_is_lightweight_and_platform_neutral() -> None:
     assert total_bytes < 120_000, f"portable skill too large: {total_bytes} bytes"
     for ref in ("checklist.md", "editorial.md", "limits.md", "modes-and-playbooks.md", "source-and-provenance.md", "visual-design.md"):
         assert (skill_dir / "references" / ref).is_file()
-    for cmd in ("bookify.md", "bookify-source-faithful.md", "bookify-teachable-textbook.md", "bookify-cheatsheet.md"):
+    for cmd in ("bookify.md", "bookify-source-faithful.md", "bookify-teachable-textbook.md", "bookify-cheatsheet.md", "bookify-quiz.md"):
         assert (skill_dir / "commands" / cmd).is_file()
 
 

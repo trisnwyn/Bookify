@@ -61,6 +61,20 @@ def _parser() -> argparse.ArgumentParser:
     skill_inst.add_argument("--no-commands", action="store_true", help="skip installing slash command templates")
     skill_inst.add_argument("--json", action="store_true")
 
+    quiz = subparsers.add_parser("quiz", help="check or build a quiz as printable PDF and/or interactive HTML")
+    quiz_sub = quiz.add_subparsers(dest="quiz_command", required=True)
+    quiz_check = quiz_sub.add_parser("check", help="validate a quiz.yaml")
+    quiz_check.add_argument("--quiz", type=Path, required=True)
+    quiz_check.add_argument("--json", action="store_true")
+    quiz_sub.add_parser("schema", help="print the quiz schema")
+    quiz_build = quiz_sub.add_parser("build", help="build the quiz offline")
+    quiz_build.add_argument("--quiz", type=Path, required=True)
+    quiz_build.add_argument("--format", choices=("pdf", "html", "both"), required=True)
+    quiz_build.add_argument("--out-dir", type=Path, default=Path("dist"))
+    quiz_build.add_argument("--build-dir", type=Path, default=Path("build"))
+    quiz_build.add_argument("--offline", action="store_true")
+    quiz_build.add_argument("--json", action="store_true")
+
     setup = subparsers.add_parser(
         "setup", help="one-step setup: install Typst, install the skill for detected agents, run doctor"
     )
@@ -244,6 +258,41 @@ def _toolchain_install(args: argparse.Namespace) -> int:
     else:
         print(f"typst ({payload['platform']}): {payload['status']} at {payload['path']}")
     return 0
+
+
+def _quiz(args: argparse.Namespace) -> int:
+    from bookify.quiz import model as quiz_model
+
+    if args.quiz_command == "schema":
+        print(json.dumps(quiz_model.load_schema(), indent=2, sort_keys=True))
+        return 0
+    if args.quiz_command == "check":
+        quiz = quiz_model.load(args.quiz)
+        payload = {
+            "ok": True,
+            "id": quiz.id,
+            "mode": quiz.data["mode"],
+            "questions": len(quiz.questions),
+            "points": quiz.total_points(),
+        }
+        if args.json:
+            print(json.dumps(payload, indent=2, sort_keys=True))
+        else:
+            print(f"ok  {quiz.id}: {payload['questions']} questions, {payload['points']:g} points ({payload['mode']})")
+        return 0
+
+    from bookify.quiz import build as quiz_build
+
+    report = quiz_build.build(args.quiz, args.out_dir, args.build_dir, fmt=args.format, offline=args.offline)
+    if args.json:
+        print(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        for name, output in report["outputs"].items():
+            print(f"{name:4} {output['path']}")
+        for issue in report["issues"]:
+            print(f"FAIL {issue}")
+        print(f"gate: {report['gate']}")
+    return 0 if report["gate"] == "pass" else 3
 
 
 def _setup(args: argparse.Namespace) -> int:
@@ -734,6 +783,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _skill_list(args)
         if args.command == "skill" and args.skill_command == "install":
             return _skill_install(args)
+        if args.command == "quiz":
+            return _quiz(args)
         if args.command == "setup":
             return _setup(args)
         if args.command == "toolchain" and args.toolchain_command == "doctor":

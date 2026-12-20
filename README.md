@@ -22,6 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/trisnwyn/Bookify/main/install.sh | 
 
 Then, in Claude Code, Codex, Cursor, OpenCode or Antigravity:
 
+- `/bookify-quiz` + attach your notes → a practice quiz as an interactive web page or a printable PDF with answer key.
 - `/bookify-cheatsheet` + attach your slides → a dense two-column A4 reference sheet that keeps every formula, condition and exception.
 - `/bookify-teachable-textbook Turn lectures/*.pdf into a course book with worked examples and a practice workbook` → a verified PDF/A book with real handwriting space for students.
 
@@ -143,6 +144,7 @@ Once installed, invoke a slash command (in Claude Code / OpenCode) or describe w
 | --- | --- |
 | `/bookify` *(default)* | **`source-faithful`** — turns your attached PDF/slides into a cleanly typeset book in original order with zero invented material. |
 | `/bookify-cheatsheet` | **`source-faithful`** — Condense the source into a compact reference sheet. Aim for one A4 page. |
+| `/bookify-quiz` | **`teachable`** — Practice quiz from your source as an **interactive HTML page** (instant feedback, score, works offline), a **printable PDF** with answer key, or both. |
 | `/bookify-source-faithful` | Explicit **`source-faithful`** entry. |
 | `/bookify-teachable-textbook` | **`teachable`** — transforms your source into a standalone textbook or practice workbook with worked examples, explanations, and human-friendly exercises. |
 
@@ -172,9 +174,9 @@ Standardized end-to-end benchmark: each agent authors, visually inspects, and ve
 
 | Platform | Skill Path | Slash Commands |
 | --- | --- | --- |
-| **Claude Code** | `~/.claude/skills/bookify/` + `.claude-plugin/` | `/bookify`, `/bookify-source-faithful`, `/bookify-teachable-textbook`, `/bookify-cheatsheet` |
+| **Claude Code** | `~/.claude/skills/bookify/` + `.claude-plugin/` | `/bookify`, `/bookify-source-faithful`, `/bookify-teachable-textbook`, `/bookify-cheatsheet`, `/bookify-quiz` |
 | **OpenAI Codex** | `~/.agents/skills/bookify/` | Prompt modes via skill |
-| **OpenCode** | `~/.config/opencode/skills/bookify/` | `/bookify`, `/bookify-source-faithful`, `/bookify-teachable-textbook`, `/bookify-cheatsheet` |
+| **OpenCode** | `~/.config/opencode/skills/bookify/` | `/bookify`, `/bookify-source-faithful`, `/bookify-teachable-textbook`, `/bookify-cheatsheet`, `/bookify-quiz` |
 | **Cursor** | `~/.cursor/skills/bookify/` | Prompt modes via skill |
 | **Google Antigravity** | `~/.gemini/config/skills/bookify/` | Prompt modes via skill |
 
@@ -194,6 +196,7 @@ Your agent drives these commands automatically; you can also run them directly f
 | --- | --- |
 | `bookify --version` | Print installed engine version |
 | `bookify setup [--platform auto\|…]` | One-step onboarding: Typst + skill for detected agents + doctor |
+| `bookify quiz check \| build --format html\|pdf\|both --offline` | Validate a `quiz.yaml`; build an offline interactive HTML quiz and/or printable PDF quiz |
 | `bookify skill list \| install` | List or install the portable skill across agent platforms |
 | `bookify toolchain install \| doctor` | Install pinned Typst `0.15.1` or check the local stack |
 | `bookify fonts status \| install cjk` | Check or install the optional Noto Serif CJK JP font pack |

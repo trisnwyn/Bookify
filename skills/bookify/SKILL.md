@@ -39,6 +39,7 @@ If running from a local repository checkout instead of an installed CLI, invoke 
 | --- | --- | --- |
 | `/bookify` | `source-faithful` | Default alias. Preserves source order, coverage, and facts; improves headings, transitions, captions, and typography only. No teaching apparatus or outside material. |
 | `/bookify-cheatsheet` | `source-faithful` | Condense the source into a compact reference sheet. Aim for one A4 page. |
+| `/bookify-quiz` | `teachable` | Practice quiz from the source as an interactive HTML page, a printable PDF, or both. Every question is answerable from, and anchored to, the source. |
 | `/bookify-source-faithful` | `source-faithful` | Explicit strict entry. |
 | `/bookify-teachable-textbook` | `teachable` | Standalone coursebook/textbook voice. May reorder, merge, split, and add explanations, worked examples, exercises, summaries, and glossaries while staying source-grounded. |
 
@@ -49,6 +50,19 @@ The selected entry establishes the mode — never ask which mode to use or switc
 When asked for a cheatsheet, cheat sheet, or compact reference sheet, apply this layout in either mode. Aim for one A4 face unless the user sets a different limit. Inventory every topic and compress repeated explanations into short definitions, comparisons, formulas with units and conditions, decision rules, and exceptions. Keep source anchors, uncertainty and relevant caveats. Preserve the selected mode's order and coverage rules. Omit workbook answer spaces and avoid duplicating the opening title in the first heading.
 
 Use the normal manuscript schema. Add `--cheatsheet` to **both** build commands below. The renderer uses continuous columns, removes the cover and contents, and retains submitted content. Inspect the PDF at print size, especially long equations, table cells and column breaks. Shorten or split wide material and rebuild. If the sheet spills over, consolidate repetitions first. Prefer another page to illegible type or silent omissions. Report any unmet hard limit. Verify with the matching build report so the verifier applies sheet geometry and text checks.
+
+### Quiz
+
+A quiz is a separate `quiz.yaml` (schema: `bookify quiz schema`; example: `schemas/examples/quiz.yaml`), not a book manuscript. Question types: `single`, `multiple`, `truefalse`, `numeric` (`{value, tolerance, unit}`), `short` (accepted answers, compared case-insensitively), and `open` (a model answer; self-marked online, hand-marked on paper). Formulas go in `equation`, `explanationEquation` and option `math` as plain Typst math without `$`, `#` or `\`. Give every question an `explanation` and `sources` anchors; source-faithful quizzes are rejected without anchors. Test understanding rather than recall of wording, make distractors plausible, and never make "all of the above" the only right answer.
+
+Ask once for the format if the request does not name one: `html` (interactive online quiz), `pdf` (printable quiz) or `both`.
+
+```bash
+bookify quiz check --quiz quiz.yaml
+bookify quiz build --quiz quiz.yaml --format html|pdf|both --offline --out-dir dist --build-dir build --json
+```
+
+The PDF uses the workbook response spaces (checkboxes, dotted lines) and prints an answer key on a new page (`settings.answerKey: end | none`). The HTML is one self-contained offline file (embedded fonts, formulas as SVG, no network). It checks answers as they are given or on submit (`settings.feedback: immediate | on-submit`) and reports a score against `settings.passMark`. Answers ship inside the page, so present it as self-study practice, not a secure exam. Inspect the PDF pages, or open the HTML, and rebuild until the report's `gate` is `pass`.
 
 ## 3. Source Handling & Provenance
 

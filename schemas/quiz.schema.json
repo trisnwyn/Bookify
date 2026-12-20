@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/trisnwyn/Bookify/schemas/quiz.schema.json",
+  "title": "Bookify quiz",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "mode", "metadata", "questions"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "id": {"$ref": "#/$defs/slug"},
+    "mode": {"enum": ["source-faithful", "teachable"]},
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": {"$ref": "#/$defs/text"},
+        "subtitle": {"$ref": "#/$defs/text"},
+        "author": {"$ref": "#/$defs/text"},
+        "language": {"type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"},
+        "instructions": {"$ref": "#/$defs/text"}
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "answerKey": {"enum": ["end", "none"], "description": "PDF: print the answer key after the questions, or omit it."},
+        "feedback": {"enum": ["immediate", "on-submit"], "description": "HTML: check each question as it is answered, or only when the whole quiz is submitted."},
+        "passMark": {"type": "number", "minimum": 0, "maximum": 1},
+        "nameField": {"type": "boolean", "description": "PDF: print name and date lines under the title."}
+      }
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {"$ref": "#/$defs/question"}
+    }
+  },
+  "$defs": {
+    "slug": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+    "text": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "math": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "Typst math without surrounding dollar signs. '#', '$' and backslashes are not allowed."
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "anyOf": [{"required": ["text"]}, {"required": ["math"]}],
+      "properties": {
+        "id": {"$ref": "#/$defs/slug"},
+        "text": {"$ref": "#/$defs/text"},
+        "math": {"$ref": "#/$defs/math"}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["locator"],
+      "properties": {
+        "sourceId": {"$ref": "#/$defs/slug"},
+        "locator": {"type": "string", "minLength": 1, "maxLength": 200}
+      }
+    },
+    "responseSpace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["lines", "blank", "grid"]},
+        "lines": {"type": "integer", "minimum": 1, "maximum": 20},
+        "heightPt": {"type": "number", "minimum": 36, "maximum": 480}
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "prompt", "answer"],
+      "properties": {
+        "id": {"$ref": "#/$defs/slug"},
+        "type": {"enum": ["single", "multiple", "truefalse", "numeric", "short", "open"]},
+        "prompt": {"$ref": "#/$defs/text"},
+        "equation": {"$ref": "#/$defs/math"},
+        "options": {"type": "array", "minItems": 2, "maxItems": 8, "items": {"$ref": "#/$defs/option"}},
+        "answer": {},
+        "explanation": {"$ref": "#/$defs/text"},
+        "explanationEquation": {"$ref": "#/$defs/math"},
+        "points": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+        "topic": {"type": "string", "minLength": 1, "maxLength": 120},
+        "responseSpace": {"$ref": "#/$defs/responseSpace"},
+        "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "single"}}},
+          "then": {"required": ["options"], "properties": {"answer": {"$ref": "#/$defs/slug"}}}
+        },
+        {
+          "if": {"properties": {"type": {"const": "multiple"}}},
+          "then": {
+            "required": ["options"],
+            "properties": {"answer": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/slug"}}}
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "truefalse"}}},
+          "then": {"not": {"required": ["options"]}, "properties": {"answer": {"type": "boolean"}}}
+        },
+        {
+          "if": {"properties": {"type": {"const": "numeric"}}},
+          "then": {
+            "not": {"required": ["options"]},
+            "properties": {
+              "answer": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["value"],
+                "properties": {
+                  "value": {"type": "number"},
+                  "tolerance": {"type": "number", "minimum": 0},
+                  "unit": {"type": "string", "minLength": 1, "maxLength": 40}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "short"}}},
+          "then": {
+            "not": {"required": ["options"]},
+            "properties": {"answer": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 200}}}
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "open"}}},
+          "then": {"not": {"required": ["options"]}, "properties": {"answer": {"$ref": "#/$defs/text"}}}
+        }
+      ]
+    }
+  }
+}
