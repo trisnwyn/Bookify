@@ -62,7 +62,7 @@ bookify quiz check --quiz quiz.yaml
 bookify quiz build --quiz quiz.yaml --format html|pdf|both --offline --out-dir dist --build-dir build --json
 ```
 
-The PDF uses the workbook response spaces (checkboxes, dotted lines) and prints an answer key on a new page (`settings.answerKey: end | none`). The HTML is one self-contained offline file (embedded fonts, formulas as SVG, no network). It opens on a choice of two modes: **practice** (one question at a time, the answer shown as soon as the learner commits, keyboard shortcuts, scramble, retry missed questions) and **exam** (every question on one page, answers and score revealed on submit against `settings.passMark`). `settings.defaultMode` sets which one is recommended. Answers ship inside the page, so present it as self-study practice, not a secure exam. Inspect the PDF pages, or open the HTML, and rebuild until the report's `gate` is `pass`.
+The PDF uses the workbook response spaces (checkboxes, dotted lines) and prints an answer key on a new page (`settings.answerKey: end | none`). The HTML is one self-contained offline file (embedded fonts, formulas as SVG, no network). It opens in **practice** mode (one question at a time, the answer shown as soon as the learner commits, keyboard shortcuts, scramble, retry missed questions) with an **exam** tab (every question on one page, answers and score revealed on submit against `settings.passMark`). Answers ship inside the page, so present it as self-study practice, not a secure exam. Inspect the PDF pages, or open the HTML, and rebuild until the report's `gate` is `pass`.
 
 ## 3. Source Handling & Provenance
 

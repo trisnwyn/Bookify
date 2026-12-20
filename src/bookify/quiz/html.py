@@ -1,6 +1,6 @@
 """Render a quiz as one self-contained, offline, interactive HTML page.
 
-The page opens on a start screen with two modes:
+The page opens in practice mode; tabs in the top bar switch between:
 
 * **Practice** - one question at a time. A single-choice or true/false answer
   is revealed the moment an option is chosen; multiple-choice, numeric and text
@@ -26,14 +26,14 @@ from bookify.quiz import model
 LETTERS = "ABCDEFGH"
 # Every string the interface itself can show, so the font subset covers it.
 UI_TEXT = (
-    "Practice Exam Start practice Start exam Change mode Scramble Shuffled Previous Next Skip Finish Check "
+    "Practice Exam Mode Scramble Shuffled Previous Next Skip Finish Check "
     "Show model answer I got it I missed it Correct Incorrect Not answered Skipped Correct answer Model answer "
     "Compare your answer with the model answer. Your score points Passed Not passed yet Results Try again "
     "Submit quiz Submit anyway? unanswered question questions Question of answered correct wrong "
     "Select one answer. Select all that apply. Enter a number. Type your answer. Write your answer. "
-    "Self-marked point Pass mark marked automatically Recommended Practice complete Practise missed "
-    "Scramble and restart Take the exam Answers are revealed when you submit. One question at a time; "
-    "see the answer as soon as you choose. Answer everything, then submit for your score. "
+    "Self-marked point Pass mark marked automatically Practice complete Practise missed "
+    "Scramble and restart Take the exam Answers are revealed when you submit. "
+    "Previous question Next question Skip question Finish practice Switch to? Your answers will be cleared. "
     "choose check / next move Ctrl Enter Shortcuts True False "
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?()[]%+−-–—·±×÷=<>/'\"’“”…✓✗←→↑↓"
 )
@@ -61,6 +61,14 @@ ICON_INFO = (
     '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" '
     'stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" fill="none" stroke="currentColor" '
     'stroke-width="1.9" stroke-linecap="round"/></svg>'
+)
+ICON_PREV = (
+    '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" '
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+)
+ICON_NEXT = (
+    '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" fill="none" stroke="currentColor" '
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 )
 ICON_SKIP = (
     '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" '
@@ -190,7 +198,6 @@ def _payload(quiz: model.Quiz) -> str:
         questions.append(item)
     data = {
         "id": quiz.id,
-        "defaultMode": quiz.settings["defaultMode"],
         "passMark": quiz.settings.get("passMark"),
         "questions": questions,
     }
@@ -220,13 +227,14 @@ button{font:inherit}
 .topbar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border)}
 .topbar-inner{max-width:44rem;margin:0 auto;padding:.6rem 1rem;display:flex;align-items:center;gap:.75rem;min-height:3.1rem}
 .topbar-title{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
-.mode-chip{font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--primary);background:var(--primary-soft);border-radius:999px;padding:.12rem .6rem}
+.tabs{display:inline-flex;padding:3px;gap:2px;background:var(--bg);border:1px solid var(--border);border-radius:999px}
+.tab{border:0;background:none;color:var(--muted);font-size:.9rem;font-weight:600;padding:.3rem .95rem;border-radius:999px;cursor:pointer;min-height:2rem}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--primary);box-shadow:0 1px 2px rgba(20,23,28,.12)}
+.tab:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 .progress-label{font-size:.85rem;color:var(--muted);white-space:nowrap}
-.linkish{background:none;border:0;padding:.2rem .1rem;color:var(--primary);font-size:.88rem;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
-.linkish:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:3px}
 .bar{height:3px;background:var(--border)}
 .bar span{display:block;height:100%;width:0;background:var(--primary);transition:width .2s ease}
-body[data-mode="start"] .topbar .mode-chip,body[data-mode="start"] .topbar .progress-label,body[data-mode="start"] #change-mode,body[data-mode="start"] .bar{display:none}
 main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1rem}
 #deck{display:grid;gap:1rem}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow)}
@@ -237,16 +245,7 @@ main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1re
 .intro .instructions{margin:1rem 0 0}
 .facts{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 0;padding:0;list-style:none}
 .facts li{font-size:.85rem;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:.15rem .7rem}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-top:1.5rem}
-.mode-tile{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;text-align:left;padding:1rem 1.1rem;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);cursor:pointer}
-.mode-tile:hover{border-color:var(--primary);background:var(--primary-soft)}
-.mode-tile:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-.mode-tile .mt-title{font-size:1.15rem;font-weight:600;display:flex;align-items:center;gap:.5rem}
-.mode-tile .mt-desc{font-size:.92rem;color:var(--muted);line-height:1.45}
-.mode-tile .mt-rec{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--on-primary);background:var(--primary);border-radius:999px;padding:.05rem .5rem}
-.mode-tile.recommended{border-color:var(--primary)}
 .exam-note{margin:1rem 0 0;padding:.6rem .8rem;border-radius:var(--radius-sm);background:var(--info-soft);color:var(--muted);font-size:.92rem}
-body:not([data-mode="start"]) .modes{display:none}
 body:not([data-mode="exam"]) .exam-note{display:none}
 body[data-mode="practice"] .intro{display:none}
 /* Question cards */
@@ -318,12 +317,14 @@ body[data-mode="exam"] .question .actions{display:none}
 body[data-mode="exam"] .selfmark{display:none}
 /* Practice: one card at a time */
 body[data-mode="practice"] .question:not(.current){display:none}
-body[data-mode="start"] .question{display:none}
 .practice-bar{display:flex;align-items:center;gap:.75rem;margin-bottom:-.25rem}
 .practice-bar .tally{font-size:.9rem;color:var(--muted);margin-right:auto}
 body[data-finished] .practice-bar,body[data-finished] .shortcuts{display:none!important}
-.practice-nav{display:flex;align-items:center;gap:.75rem}
-.practice-nav .spacer{flex:1}
+/* Previous / next: a tight icon pair at the foot of the current card. */
+.practice-nav{display:flex;justify-content:flex-end;align-items:center;gap:.4rem;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border)}
+.icon-btn{width:2.75rem;height:2.75rem;padding:0}
+.icon-btn svg{width:1.25rem;height:1.25rem;display:block}
+body:not([data-mode="practice"]) .practice-nav{display:none}
 .shortcuts{font-size:.8rem;color:var(--subtle);text-align:center}
 kbd{font-family:inherit;font-size:.78rem;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:4px;padding:0 .3rem;background:var(--surface);color:var(--muted)}
 @media (hover:none){.shortcuts{display:none}}
@@ -348,13 +349,11 @@ body:not([data-mode="exam"]) .exam-only{display:none!important}
 .ok{color:var(--success)}.bad{color:var(--danger)}.na{color:var(--subtle)}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:30rem){
-  .card{padding:1.15rem}.intro h1{font-size:1.65rem}.prompt{font-size:1.08rem}.modes{grid-template-columns:1fr}
-  .practice-nav{position:sticky;bottom:0;background:var(--bg);padding:.6rem 0 .8rem;margin:0 -1rem;padding-left:1rem;padding-right:1rem;border-top:1px solid var(--border)}
-  .practice-nav .btn{flex:1}.practice-nav .spacer{display:none}
-  .topbar-title{display:none}
+  .card{padding:1.15rem}.intro h1{font-size:1.65rem}.prompt{font-size:1.08rem}
+  .topbar-title{display:none}.topbar-inner{justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){.bar span{transition:none}}
-@media print{body{background:#fff}.topbar,.actions,.submit-card,.results,.modes,.practice-only,.selfmark{display:none!important}
+@media print{body{background:#fff}.topbar,.actions,.submit-card,.results,.practice-nav,.practice-only,.selfmark{display:none!important}
   .question{display:block!important}.card{box-shadow:none;break-inside:avoid}}
 """
 
@@ -416,7 +415,7 @@ SCRIPT = r"""
   var ICON = {ok: $('#icon-ok').innerHTML, bad: $('#icon-bad').innerHTML, info: $('#icon-info').innerHTML, skip: $('#icon-skip').innerHTML};
   var announcer = $('#announcer');
 
-  var state = {mode: 'start', order: originalOrder.slice(), index: 0, results: {}, finished: false, submitted: false};
+  var state = {mode: 'practice', order: originalOrder.slice(), index: 0, results: {}, finished: false, submitted: false};
 
   function controls(card){ return $$('input,textarea', card); }
   function response(card){
@@ -489,7 +488,11 @@ SCRIPT = r"""
   function setMode(mode){
     state.mode = mode;
     body.dataset.mode = mode;
-    $('.mode-chip').textContent = mode === 'practice' ? 'Practice' : mode === 'exam' ? 'Exam' : '';
+    $$('.tab').forEach(function(t){
+      var on = t.dataset.tab === mode;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
   }
 
   function inProgress(){
@@ -549,7 +552,8 @@ SCRIPT = r"""
     state.order.forEach(function(id){ cards[id].classList.remove('current'); });
     var card = current();
     card.classList.add('current');
-    $('.summary').hidden = true; deck.hidden = false; $('.practice-nav').hidden = false;
+    $('.summary').hidden = true; deck.hidden = false;
+    card.appendChild($('.practice-nav'));
     updateNav();
     progress();
     if (focus !== false) {
@@ -564,8 +568,10 @@ SCRIPT = r"""
     var card = current();
     $('#prev').disabled = state.index === 0;
     var next = $('#next'), last = state.index === state.order.length - 1;
-    next.textContent = last ? 'Finish' : isLocked(card) ? 'Next' : 'Skip';
-    next.classList.toggle('btn-primary', isLocked(card) || last);
+    var label = last ? 'Finish practice' : isLocked(card) ? 'Next question' : 'Skip question';
+    next.setAttribute('aria-label', label);
+    next.title = label + ' (\u2192)';
+    next.classList.toggle('btn-primary', isLocked(card));
   }
   function record(card, ok){
     state.results[card.dataset.question] = ok;
@@ -611,7 +617,7 @@ SCRIPT = r"""
 
   function finishPractice(){
     state.finished = true; body.dataset.finished = '';
-    deck.hidden = true; $('.practice-nav').hidden = true;
+    deck.hidden = true;
     var right = 0, wrong = 0, skipped = 0, list = $('.summary .review');
     list.innerHTML = '';
     state.order.forEach(function(id, i){
@@ -682,26 +688,33 @@ SCRIPT = r"""
   }
 
   // ---- Mode switching --------------------------------------------------------
-  function start(mode){
+  function start(mode, focus){
     resetAll();
     restoreOriginal();
     state.order = originalOrder.slice();
     numberCards(state.order);
     setMode(mode);
     deck.hidden = false;
-    if (mode === 'practice') show(0);
-    else { progress(); window.scrollTo(0, 0); $('.intro h1').focus({preventScroll: true}); }
+    if (mode === 'practice') show(0, focus);
+    else { progress(); window.scrollTo(0, 0); }
   }
-  function toStart(){
-    if (inProgress() && !confirm('Leave this ' + state.mode + '? Your answers will be cleared.')) return;
-    resetAll(); restoreOriginal(); numberCards(originalOrder);
-    setMode('start');
-    window.scrollTo(0, 0);
+  function switchTo(mode){
+    if (mode === state.mode) return;
+    if (inProgress() && !confirm('Switch to ' + mode + '? Your ' + state.mode + ' answers will be cleared.')) return;
+    start(mode, false);  // keep focus on the tab
   }
 
   // ---- Wiring ----------------------------------------------------------------
-  $$('[data-start]').forEach(function(b){ b.addEventListener('click', function(){ start(b.dataset.start); }); });
-  $('#change-mode').addEventListener('click', toStart);
+  $$('.tab').forEach(function(t){
+    t.addEventListener('click', function(){ switchTo(t.dataset.tab); });
+    // Tablist keyboard pattern: arrows move between the two tabs.
+    t.addEventListener('keydown', function(e){
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault(); e.stopPropagation();
+      var other = $$('.tab').filter(function(x){ return x !== t; })[0];
+      other.focus(); switchTo(other.dataset.tab);
+    });
+  });
   $('#next').addEventListener('click', next);
   $('#prev').addEventListener('click', prev);
   $('#scramble').addEventListener('click', scramble);
@@ -769,8 +782,7 @@ SCRIPT = r"""
 
   window.addEventListener('beforeunload', function(e){ if (inProgress()) { e.preventDefault(); e.returnValue = ''; } });
 
-  setMode('start');
-  numberCards(originalOrder);
+  start('practice', false);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 """
 
@@ -787,7 +799,6 @@ def render(
     lang = escape(meta.get("language", "en"))
     title = escape(meta["title"])
     count = len(quiz.questions)
-    recommended = quiz.settings["defaultMode"]
 
     facts = [f"{count} question{'s' if count != 1 else ''}", f"{quiz.total_points():g} points"]
     if quiz.auto_points() != quiz.total_points():
@@ -795,26 +806,12 @@ def render(
     if quiz.settings.get("passMark") is not None:
         facts.append(f"Pass mark {round(quiz.settings['passMark'] * 100)}%")
 
-    def tile(mode: str, name: str, description: str) -> str:
-        rec = ' <span class="mt-rec">Recommended</span>' if mode == recommended else ""
-        cls = "mode-tile recommended" if mode == recommended else "mode-tile"
-        return (
-            f'<button type="button" class="{cls}" data-start="{mode}">'
-            f'<span class="mt-title">{name}{rec}</span><span class="mt-desc">{description}</span></button>'
-        )
-
-    intro = [f'<p class="eyebrow">{escape(meta.get("author", "Quiz"))}</p>', f'<h1 tabindex="-1">{title}</h1>']
+    intro = [f'<p class="eyebrow">{escape(meta.get("author", "Quiz"))}</p>', f"<h1>{title}</h1>"]
     if "subtitle" in meta:
         intro.append(f'<p class="subtitle">{escape(meta["subtitle"])}</p>')
     if "instructions" in meta:
         intro.append(f'<p class="instructions">{escape(meta["instructions"])}</p>')
     intro.append('<ul class="facts">' + "".join(f"<li>{escape(fact)}</li>" for fact in facts) + "</ul>")
-    intro.append(
-        '<div class="modes">'
-        + tile("practice", "Practice", "One question at a time; see the answer as soon as you choose.")
-        + tile("exam", "Exam", "Answer everything, then submit for your score.")
-        + "</div>"
-    )
     intro.append('<p class="exam-note">Exam mode. Answers are revealed when you submit.</p>')
 
     questions = "".join(
@@ -831,10 +828,13 @@ def render(
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="generator" content="Bookify">'
         f"<title>{title}</title><style>{font_css}\n{STYLE}</style></head>"
-        '<body data-mode="start">'
+        '<body data-mode="practice">'
         f'<div class="topbar"><div class="topbar-inner"><span class="topbar-title">{title}</span>'
-        '<span class="mode-chip"></span><span class="progress-label"></span>'
-        '<button type="button" class="linkish" id="change-mode">Change mode</button></div>'
+        '<span class="progress-label"></span>'
+        '<div class="tabs" role="tablist" aria-label="Mode">'
+        '<button type="button" class="tab" role="tab" data-tab="practice" aria-selected="true">Practice</button>'
+        '<button type="button" class="tab" role="tab" data-tab="exam" aria-selected="false" tabindex="-1">Exam</button>'
+        "</div></div>"
         '<div class="bar" aria-hidden="true"><span></span></div></div>'
         f'<main><section class="card intro">{"".join(intro)}</section>'
         '<div class="practice-bar practice-only"><span class="tally" aria-live="polite"></span>'
@@ -844,9 +844,9 @@ def render(
         f'<ul class="review">{review}</ul>'
         '<div class="actions"><button type="button" id="reset" class="btn">Try again</button></div></section>'
         f'<div id="deck">{questions}</div>'
-        '<nav class="practice-nav practice-only" aria-label="Question navigation">'
-        '<button type="button" class="btn" id="prev">← Previous</button><span class="spacer"></span>'
-        '<button type="button" class="btn" id="next">Skip</button></nav>'
+        '<nav class="practice-nav" aria-label="Question navigation">'
+        f'<button type="button" class="btn icon-btn" id="prev" aria-label="Previous question" title="Previous question (←)">{ICON_PREV}</button>'
+        f'<button type="button" class="btn icon-btn" id="next" aria-label="Skip question" title="Skip question (→)">{ICON_NEXT}</button></nav>'
         '<p class="shortcuts practice-only">Shortcuts: <kbd>1</kbd>–<kbd>8</kbd> choose · '
         '<kbd>Enter</kbd> check / next · <kbd>←</kbd> <kbd>→</kbd> move</p>'
         '<section class="card summary practice-only" aria-labelledby="summary-h" hidden>'

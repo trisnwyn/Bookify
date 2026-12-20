@@ -22,7 +22,7 @@ CHOICE_TYPES = ("single", "multiple")
 # Typst math is evaluated by the template. Code mode, nested math and escapes
 # could reach files or scripting, so the quiz language stays plain math.
 FORBIDDEN_MATH = ("#", "$", "\\")
-DEFAULT_SETTINGS = {"answerKey": "end", "defaultMode": "practice", "nameField": True}
+DEFAULT_SETTINGS = {"answerKey": "end", "nameField": True}
 
 
 @dataclass(frozen=True)

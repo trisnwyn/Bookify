@@ -167,9 +167,13 @@ def test_interactive_grading(built: dict, tmp_path: Path, answers: dict, expecte
 
 def test_html_offers_practice_and_exam_modes(built: dict) -> None:
     markup = Path(built["first"]["outputs"]["html"]["path"]).read_text(encoding="utf-8")
-    assert 'data-start="practice"' in markup and 'data-start="exam"' in markup
-    assert '<body data-mode="start">' in markup
-    assert 'mode-tile recommended" data-start="practice"' in markup  # settings.defaultMode
+    # No start screen: the page opens in practice, and tabs switch modes.
+    assert '<body data-mode="practice">' in markup
+    assert 'role="tab" data-tab="practice" aria-selected="true"' in markup
+    assert 'role="tab" data-tab="exam" aria-selected="false"' in markup
+    assert "data-start=" not in markup and "mode-tile" not in markup
+    # Previous/next are icon-only, labelled for assistive tech.
+    assert 'id="prev" aria-label="Previous question"' in markup and 'id="next" aria-label="Skip question"' in markup
     for control in ('id="scramble"', 'id="prev"', 'id="next"', 'id="submit"', 'id="practise-missed"'):
         assert control in markup
     # Single-choice and true/false reveal on selection in practice, so they carry no Check button.
