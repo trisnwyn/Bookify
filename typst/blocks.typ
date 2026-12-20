@@ -96,8 +96,17 @@
 #let _write-lines(count, style: "dotted") = {
   let dash = if style == "ruled" { none } else { "dotted" }
   let stroke = (paint: tokens.ink.grey_2, thickness: tokens.workspace.line_stroke, dash: dash)
+  // Each line owns a full handwriting pitch above it. A block's `above` gap is
+  // dropped at the top of its container, which left the first line hugging the
+  // prompt with no room to write; a fixed-height row cannot collapse.
   for _ in range(count) {
-    block(width: 100%, above: tokens.workspace.line_pitch, below: tokens.cover.origin, line(length: 100%, stroke: stroke))
+    block(
+      width: 100%,
+      height: tokens.workspace.line_pitch,
+      above: tokens.cover.origin,
+      below: tokens.cover.origin,
+      align(bottom, line(length: 100%, stroke: stroke)),
+    )
   }
 }
 
