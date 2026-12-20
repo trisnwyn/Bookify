@@ -20,8 +20,8 @@ LETTERS = "ABCDEFGH"
 UI_TEXT = (
     "Check answer Submit quiz Try again Show model answer Correct Not quite. Answer: "
     "Self-check: compare with the model answer. Your score points Pass Not yet passed "
-    "Answered of questions marked automatically self-marked Model answer True False Your answer Type a number Pass mark "
-    "0123456789 .,:;!?()[]%+−-–—·±×÷=<>/'\"’“”…✓✗"
+    "Write your answer see the answer below Answered of questions marked automatically self-marked Model answer True False Your answer Type a number Pass mark "
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?()[]%+−-–—·±×÷=<>/'\"’“”…✓✗"
 )
 
 
@@ -66,15 +66,15 @@ def _response(question: dict[str, Any], svgs: dict[tuple[str, bool], str]) -> st
         unit = question["answer"].get("unit")
         unit_html = f'<span class="unit">{escape(unit)}</span>' if unit else ""
         return (
-            f'<label class="field"><span class="visually-hidden">Your answer</span>'
+            f'<label class="field short"><span class="visually-hidden">Your answer</span>'
             f'<input type="text" inputmode="decimal" autocomplete="off" name="{qid}" placeholder="Type a number">{unit_html}</label>'
         )
     if kind == "short":
         return (
-            f'<label class="field"><span class="visually-hidden">Your answer</span>'
+            f'<label class="field short"><span class="visually-hidden">Your answer</span>'
             f'<input type="text" autocomplete="off" name="{qid}" placeholder="Your answer"></label>'
         )
-    return f'<label class="field wide"><span class="visually-hidden">Your answer</span><textarea name="{qid}" rows="5"></textarea></label>'
+    return f'<label class="field wide"><span class="visually-hidden">Your answer</span><textarea name="{qid}" rows="5" placeholder="Write your answer"></textarea></label>'
 
 
 def _question(number: int, question: dict[str, Any], svgs, answer_text, heading) -> str:
@@ -122,56 +122,79 @@ def _payload(quiz: model.Quiz) -> str:
 
 
 STYLE = """
-:root{--paper:#fbfaf7;--ink:#1a1a1a;--grey:#5c5c5c;--rule:#d6d3cc;--soft:#f0eee8;--good:#1f5f3a;--bad:#8a2a1f;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#161615;--ink:#ecebe6;--grey:#a9a7a0;--rule:#3a3936;--soft:#22211f;--good:#8fd0a6;--bad:#f0a093;color-scheme:dark}}
-:root[data-theme="dark"]{--paper:#161615;--ink:#ecebe6;--grey:#a9a7a0;--rule:#3a3936;--soft:#22211f;--good:#8fd0a6;--bad:#f0a093;color-scheme:dark}
+/* Bookify house style on screen: the tokens of typst/theme.typ (ink, greys,
+   accent, 24 pt handwriting pitch), white paper, one serif family. */
+:root{--paper:#ffffff;--ink:#000000;--grey-1:#4d4d4d;--grey-2:#7a7a7a;--grey-3:#a8a8a8;--pale:#e6e6e6;
+  --accent:#2f3e5c;--tint:#d6dbe2;--wash:#f4f6f8;--pitch:1.9rem;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#121418;--ink:#ecebe6;--grey-1:#bdbcb7;--grey-2:#94938e;--grey-3:#6c6b67;--pale:#2c2e33;
+  --accent:#a9b2c2;--tint:#3a4558;--wash:#1a1e25;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#121418;--ink:#ecebe6;--grey-1:#bdbcb7;--grey-2:#94938e;--grey-3:#6c6b67;--pale:#2c2e33;
+  --accent:#a9b2c2;--tint:#3a4558;--wash:#1a1e25;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:'Bookify Spectral',Georgia,'Times New Roman',serif;font-size:1.0625rem;line-height:1.55;font-variant-numeric:oldstyle-nums proportional-nums}
-main{max-width:42rem;margin:0 auto;padding:2.5rem 1rem 4rem}
-header{border-bottom:1px solid var(--ink);padding-bottom:1rem;margin-bottom:1.5rem}
-h1{font-weight:500;font-size:2rem;line-height:1.15;margin:0}
-.subtitle{font-style:italic;font-size:1.15rem;margin:.35rem 0 0}
-.meta{color:var(--grey);font-size:.9rem;margin:.75rem 0 0}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Bookify Spectral',Georgia,'Times New Roman',serif;
+  font-size:1.0625rem;line-height:1.6;font-kerning:normal}
+main{max-width:42rem;margin:0 auto;padding:3.5rem 1rem 4rem}
+header{margin-bottom:2rem}
+.kicker{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--grey-1);margin:0 0 1rem}
+h1{font-weight:500;font-size:2.35rem;line-height:1.15;letter-spacing:-.005em;margin:0}
+.subtitle{color:var(--grey-1);font-size:1.12rem;margin:.6rem 0 0}
 .instructions{margin:1rem 0 0}
-.question{border-top:1px solid var(--rule);padding:1.25rem 0 1.4rem}
-.question:first-of-type{border-top:0}
-.question h2{font-size:.85rem;font-weight:600;letter-spacing:.02em;margin:0 0 .5rem;font-variant-numeric:lining-nums}
-.topic{font-weight:400;font-style:italic;color:var(--grey);margin-left:.6rem}
-.prompt{margin:0 0 .75rem}
+.question{padding:1.6rem 0 1.5rem;border-top:1px solid var(--pale)}
+.question:first-of-type{border-top:0;padding-top:.5rem}
+.question h2{font-size:.84rem;font-weight:600;color:var(--accent);margin:0 0 .3rem}
+.topic{font-weight:400;font-style:italic;color:var(--grey-2)}
+.topic::before{content:" — "}
+.prompt{margin:0 0 .8rem}
 .math{display:inline-block;vertical-align:middle;color:var(--ink)}
 .math svg{display:block;height:auto;max-width:100%}
-.math.display{display:block;margin:.6rem 0 .9rem;text-align:center;overflow-x:auto}
+.math.display{display:block;margin:.4rem 0 1rem;text-align:center;overflow-x:auto}
 .math.display svg{display:inline-block}
-.options{display:grid;gap:.35rem}
-.option{display:flex;align-items:flex-start;gap:.6rem;padding:.45rem .6rem;border:1px solid var(--rule);border-radius:3px;cursor:pointer}
-.option:hover{background:var(--soft)}
-.option input{margin:.3rem 0 0;accent-color:var(--ink)}
-.letter{font-weight:600;min-width:1ch;font-variant-numeric:lining-nums}
-.option.correct{border-color:var(--good)}
-.option.wrong{border-color:var(--bad)}
-.field{display:flex;align-items:center;gap:.5rem}
-.field input,.field textarea{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dotted var(--grey);padding:.3rem .1rem;min-width:12rem;max-width:100%}
-.field.wide,.field textarea{width:100%}
-.field textarea{border:1px solid var(--rule);border-radius:3px;padding:.5rem}
-.field input:focus,.field textarea:focus{outline:2px solid var(--ink);outline-offset:2px}
-.unit{color:var(--grey)}
-.actions{display:flex;align-items:center;gap:1rem;margin-top:.85rem;flex-wrap:wrap}
-button{font:inherit;font-size:.9rem;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:3px;padding:.35rem .9rem;cursor:pointer}
+.options{display:grid;gap:.15rem}
+.option{position:relative;display:flex;align-items:flex-start;gap:.7rem;padding:.4rem .5rem .4rem 2.15rem;border:1px solid transparent;border-radius:2px;cursor:pointer}
+.option:hover{background:var(--wash)}
+.option input{position:absolute;left:.55rem;top:.72rem;margin:0;width:.95rem;height:.95rem;appearance:none;-webkit-appearance:none;
+  border:1px solid var(--grey-1);border-radius:0;background:var(--paper);cursor:pointer}
+.option input[type=radio]{border-radius:50%}
+.option input:checked{background:var(--ink);box-shadow:inset 0 0 0 2px var(--paper)}
+.option input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.letter{font-weight:600;min-width:1.1ch}
+.letter::after{content:"."}
+.option.correct{border-color:var(--accent);background:var(--wash)}
+.option.correct .letter{color:var(--accent)}
+.option.wrong{border:1px dashed var(--grey-3)}
+.option.wrong .option-body{text-decoration:line-through;text-decoration-color:var(--grey-2);color:var(--grey-1)}
+/* Answer fields are handwriting lines: dotted rules on the workbook pitch. */
+.field{display:flex;align-items:flex-end;gap:.5rem}
+.field input,.field textarea{font:inherit;color:inherit;background:transparent;border:0;border-radius:0;outline:0;width:100%}
+.field input{height:var(--pitch);padding:0 .15rem;border-bottom:1px dotted var(--grey-2)}
+.field textarea{display:block;resize:vertical;padding:0 .15rem;line-height:var(--pitch);min-height:calc(var(--pitch) * 5 + 1px);
+  background-image:radial-gradient(circle at 1px calc(100% - .5px),var(--grey-3) .6px,transparent .7px);
+  background-size:4px var(--pitch);background-position:0 0;background-attachment:local}
+.field input:focus{border-bottom:1px solid var(--accent)}
+.field textarea:focus{box-shadow:-2px 0 0 var(--accent)}
+.field input::placeholder,.field textarea::placeholder{color:var(--grey-3);font-style:italic}
+.field.short{max-width:20rem}
+.unit{color:var(--grey-1);padding-bottom:.3rem;white-space:nowrap}
+.actions{display:flex;align-items:baseline;gap:1rem;margin-top:1rem;flex-wrap:wrap}
+button{font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:var(--paper);border:1px solid var(--ink);border-radius:2px;padding:.32rem .95rem;cursor:pointer}
 button:hover{background:var(--ink);color:var(--paper)}
-button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.verdict{font-size:.95rem}
-.verdict.good{color:var(--good)}
-.verdict.bad{color:var(--bad)}
-.explain{margin-top:.75rem;padding:.6rem .9rem;background:var(--soft);border-left:2px solid var(--ink)}
-.explain p{margin:.3rem 0}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--paper)}
+button.primary:hover{background:var(--accent);border-color:var(--accent)}
+.verdict{font-size:.95rem;font-style:italic;color:var(--grey-1)}
+.verdict.good{color:var(--accent);font-style:normal;font-weight:600}
+.explain{margin-top:.9rem;padding:.15rem 0 .15rem 1rem;border-left:2px solid var(--accent)}
+.explain p{margin:.35rem 0}
 .answer{font-weight:600}
-footer{border-top:1px solid var(--ink);margin-top:1rem;padding-top:1.25rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
-.progress{color:var(--grey);font-size:.9rem;margin-right:auto}
-.score{width:100%;font-size:1.15rem;margin:0}
+footer{margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--ink);display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.progress{color:var(--grey-1);font-size:.88rem;margin-right:auto}
+.score{width:100%;margin:.75rem 0 0;padding:1rem 1.1rem;background:var(--wash);border-left:2px solid var(--accent);font-size:1.05rem}
+.score:focus{outline:0}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .on-submit .check{display:none}
-@media print{body{background:#fff;color:#000}footer,.actions{display:none}.question{break-inside:avoid}.option{border-color:#999}}
+@media (max-width:30rem){main{padding-top:2rem}h1{font-size:1.9rem}}
+@media print{:root{--paper:#fff;--ink:#000}footer,.actions{display:none}.question{break-inside:avoid}.explain[hidden]{display:none}}
 """
 
 SCRIPT = r"""
@@ -208,7 +231,7 @@ SCRIPT = r"""
     var verdict = section.querySelector('.verdict');
     section.querySelector('.explain').hidden = false;
     if (ok === null) { verdict.textContent = 'Self-check: compare with the model answer.'; verdict.className = 'verdict'; }
-    else { verdict.textContent = ok ? '\u2713 Correct' : '\u2717 Not quite.'; verdict.className = 'verdict ' + (ok ? 'good' : 'bad'); }
+    else { verdict.textContent = ok ? '\u2713 Correct' : '\u2717 Not quite \u2014 see the answer below.'; verdict.className = 'verdict ' + (ok ? 'good' : 'bad'); }
     if (q.type === 'single' || q.type === 'multiple' || q.type === 'truefalse') {
       var key = [].concat(q.answer);
       section.querySelectorAll('.option').forEach(function(label){
@@ -272,7 +295,7 @@ def render(
     meta = quiz.data["metadata"]
     lang = escape(meta.get("language", "en"))
     title = escape(meta["title"])
-    head = [f"<h1>{title}</h1>"]
+    head = []
     if "subtitle" in meta:
         head.append(f'<p class="subtitle">{escape(meta["subtitle"])}</p>')
     count = len(quiz.questions)
@@ -283,7 +306,8 @@ def render(
         summary += f" · Pass mark {round(quiz.settings['passMark'] * 100)}%"
     if "author" in meta:
         summary = f"{escape(meta['author'])} · {summary}"
-    head.append(f'<p class="meta">{summary}</p>')
+    head.insert(0, f'<p class="kicker">{summary}</p>')
+    head.insert(1, f"<h1>{title}</h1>")
     if "instructions" in meta:
         head.append(f'<p class="instructions">{escape(meta["instructions"])}</p>')
     questions = "".join(
@@ -298,7 +322,7 @@ def render(
         f'<body><main><header>{"".join(head)}</header>{questions}'
         '<footer><span class="progress" aria-live="polite"></span>'
         '<button type="button" id="reset">Try again</button>'
-        '<button type="button" id="submit">Submit quiz</button>'
+        '<button type="button" id="submit" class="primary">Submit quiz</button>'
         '<p class="score" tabindex="-1" aria-live="polite" hidden></p></footer></main>'
         f'<script type="application/json" id="quiz-data">{_payload(quiz)}</script>'
         f"<script>{SCRIPT}</script></body></html>\n"
