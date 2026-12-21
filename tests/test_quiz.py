@@ -172,6 +172,8 @@ def test_html_offers_practice_and_exam_modes(built: dict) -> None:
     assert 'role="tab" data-tab="practice" aria-selected="true"' in markup
     assert 'role="tab" data-tab="exam" aria-selected="false"' in markup
     assert "data-start=" not in markup and "mode-tile" not in markup
+    # The tab icon is embedded, so a saved file needs no network.
+    assert '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' in markup
     # Previous/next are icon-only, labelled for assistive tech.
     assert 'id="prev" aria-label="Previous question"' in markup and 'id="next" aria-label="Skip question"' in markup
     for control in ('id="scramble"', 'id="prev"', 'id="next"', 'id="submit"', 'id="practise-missed"'):

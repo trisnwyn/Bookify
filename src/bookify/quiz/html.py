@@ -62,6 +62,15 @@ ICON_INFO = (
     'stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" fill="none" stroke="currentColor" '
     'stroke-width="1.9" stroke-linecap="round"/></svg>'
 )
+# Tab icon, embedded as a data URI so the file stays self-contained: the house
+# navy (--primary in light mode) with a white check mark.
+FAVICON = (
+    "data:image/svg+xml,"
+    "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+    "%3Crect width='32' height='32' rx='7' fill='%232f3e5c'/%3E"
+    "%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23fff' stroke-width='3.2' "
+    "stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+)
 ICON_PREV = (
     '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" '
     'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -827,6 +836,7 @@ def render(
         f'<html lang="{lang}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="generator" content="Bookify">'
+        f'<link rel="icon" type="image/svg+xml" href="{FAVICON}">'
         f"<title>{title}</title><style>{font_css}\n{STYLE}</style></head>"
         '<body data-mode="practice">'
         f'<div class="topbar"><div class="topbar-inner"><span class="topbar-title">{title}</span>'
