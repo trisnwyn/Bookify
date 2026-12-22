@@ -183,3 +183,58 @@ def test_html_offers_practice_and_exam_modes(built: dict) -> None:
     assert 'class="btn btn-primary check"' not in single
     multiple = markup.split('id="q-lasso-properties"')[1].split("</section>")[0]
     assert 'class="btn btn-primary check"' in multiple
+
+
+def test_menu_link_and_saved_progress_are_opt_in(built: dict, tmp_path: Path) -> None:
+    plain = Path(built["first"]["outputs"]["html"]["path"]).read_text(encoding="utf-8")
+    assert 'class="home"' not in plain and '"save":' not in plain
+
+    data = example()
+    data["settings"]["home"] = "start-here.html"
+    report = quiz_build.build(write(tmp_path, data), tmp_path / "dist", tmp_path / "build", fmt="html", offline=True)
+    markup = Path(report["outputs"]["html"]["path"]).read_text(encoding="utf-8")
+    assert report["gate"] == "pass", report["issues"]
+    assert '<a class="home" href="start-here.html">' in markup and '"save":' in markup
+
+
+@pytest.mark.parametrize("home", ["https://example.com/a.html", "javascript:alert(1)", "../menu.html"])
+def test_menu_link_must_be_a_neighbouring_page(tmp_path: Path, home: str) -> None:
+    data = example()
+    data["settings"]["home"] = home
+    with pytest.raises(BookifyError):
+        model.load(write(tmp_path, data))
+
+
+def test_shuffle_moves_options_but_not_answers(tmp_path: Path) -> None:
+    data = example()
+    plain = model.load(write(tmp_path, data)).questions
+    data["settings"]["shuffleOptions"] = True
+    path = write(tmp_path, data)
+    first, second = model.load(path).questions, model.load(path).questions
+    assert first == second
+    for before, after in zip(plain, first):
+        assert before["answer"] == after["answer"]
+        assert sorted(o["id"] for o in before.get("options", [])) == sorted(o["id"] for o in after.get("options", []))
+
+
+def test_cli_builds_a_set_without_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write(tmp_path, example())
+    menu = tmp_path / "set.yaml"
+    menu.write_text(yaml.safe_dump({"schemaVersion": "1.0", "metadata": {"title": "Course"}, "quizzes": ["quiz.yaml"]}))
+    args = ["quiz", "build", "--set", str(menu), "--format", "html", "--offline",
+            "--out-dir", str(tmp_path / "dist"), "--build-dir", str(tmp_path / "build")]
+    assert main(args) == 0
+    out = capsys.readouterr().out
+    assert "start-here.html" in out and "gate: pass" in out
+
+
+def test_quiz_set_builds_a_linked_menu(tmp_path: Path) -> None:
+    write(tmp_path, example())
+    menu = tmp_path / "set.yaml"
+    menu.write_text(yaml.safe_dump({"schemaVersion": "1.0", "metadata": {"title": "Course <1>"}, "quizzes": ["quiz.yaml"]}))
+    report = quiz_build.build_set(menu, tmp_path / "dist", tmp_path / "build", fmt="html", offline=True)
+    assert report["gate"] == "pass"
+    front = Path(report["menu"]["path"]).read_text(encoding="utf-8")
+    assert 'href="regularised-regression-check.html"' in front and "Course &lt;1&gt;" in front
+    page = Path(report["quizzes"][0]["outputs"]["html"]["path"]).read_text(encoding="utf-8")
+    assert '<a class="home" href="start-here.html">' in page

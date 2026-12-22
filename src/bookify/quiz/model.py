@@ -5,6 +5,7 @@ Shape lives in `schemas/quiz.schema.json`; the cross-field rules live here.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass
 from functools import lru_cache
@@ -122,4 +123,47 @@ def load(path: Path) -> Quiz:
     except yaml.YAMLError as error:
         raise BookifyError("SCHEMA_INVALID", f"quiz is not valid YAML: {error}", str(path)) from error
     validate(data)
+    if data.get("settings", {}).get("shuffleOptions"):
+        _shuffle_options(data)
     return Quiz(path=path.resolve(), data=data)
+
+
+def _shuffle_options(data: dict[str, Any]) -> None:
+    """Reorder choices by hash: no answer position to guess, identical every build."""
+    for question in data["questions"]:
+        if question["type"] in CHOICE_TYPES:
+            question["options"].sort(
+                key=lambda o: hashlib.sha256(f"{data['id']}/{question['id']}/{o['id']}".encode()).digest()
+            )
+
+
+MENU_PAGE = "start-here.html"
+
+
+@dataclass(frozen=True)
+class QuizSet:
+    metadata: dict[str, Any]
+    quizzes: list[Quiz]
+
+
+def load_set(path: Path) -> QuizSet:
+    """A menu file naming the quizzes beside it. Each one links back to the menu."""
+    path = Path(path)
+    if not path.is_file():
+        raise BookifyError("INPUT_INVALID", f"quiz set not found: {path}", str(path))
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
+        raise BookifyError("SCHEMA_INVALID", f"quiz set is not valid YAML: {error}", str(path)) from error
+    schema = json.loads((runtime.engine_root() / "schemas" / "quiz-set.schema.json").read_text(encoding="utf-8"))
+    error = best_match(Draft202012Validator(schema).iter_errors(data))
+    if error is not None:
+        locator = "/".join(str(part) for part in error.absolute_path) or "<root>"
+        raise BookifyError("SCHEMA_INVALID", error.message, locator)
+    quizzes = [load(path.parent / name) for name in data["quizzes"]]
+    ids = [quiz.id for quiz in quizzes]
+    if len(ids) != len(set(ids)) or MENU_PAGE.removesuffix(".html") in ids:
+        raise BookifyError("SCHEMA_INVALID", "quiz ids in a set must be unique and not 'start-here'", "quizzes")
+    for quiz in quizzes:
+        quiz.data.setdefault("settings", {})["home"] = MENU_PAGE
+    return QuizSet(metadata=data["metadata"], quizzes=quizzes)

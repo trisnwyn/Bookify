@@ -64,11 +64,15 @@ def _parser() -> argparse.ArgumentParser:
     quiz = subparsers.add_parser("quiz", help="check or build a quiz as printable PDF and/or interactive HTML")
     quiz_sub = quiz.add_subparsers(dest="quiz_command", required=True)
     quiz_check = quiz_sub.add_parser("check", help="validate a quiz.yaml")
-    quiz_check.add_argument("--quiz", type=Path, required=True)
+    check_source = quiz_check.add_mutually_exclusive_group(required=True)
+    check_source.add_argument("--quiz", type=Path)
+    check_source.add_argument("--set", type=Path, dest="quiz_set", help="a menu file listing several quizzes")
     quiz_check.add_argument("--json", action="store_true")
     quiz_sub.add_parser("schema", help="print the quiz schema")
     quiz_build = quiz_sub.add_parser("build", help="build the quiz offline")
-    quiz_build.add_argument("--quiz", type=Path, required=True)
+    build_source = quiz_build.add_mutually_exclusive_group(required=True)
+    build_source.add_argument("--quiz", type=Path)
+    build_source.add_argument("--set", type=Path, dest="quiz_set", help="a menu file listing several quizzes")
     quiz_build.add_argument("--format", choices=("pdf", "html", "both"), required=True)
     quiz_build.add_argument("--out-dir", type=Path, default=Path("dist"))
     quiz_build.add_argument("--build-dir", type=Path, default=Path("build"))
@@ -266,6 +270,14 @@ def _quiz(args: argparse.Namespace) -> int:
     if args.quiz_command == "schema":
         print(json.dumps(quiz_model.load_schema(), indent=2, sort_keys=True))
         return 0
+    if args.quiz_command == "check" and args.quiz_set:
+        quizzes = quiz_model.load_set(args.quiz_set).quizzes
+        payload = {"ok": True, "quizzes": [q.id for q in quizzes], "questions": sum(len(q.questions) for q in quizzes)}
+        if args.json:
+            print(json.dumps(payload, indent=2, sort_keys=True))
+        else:
+            print(f"ok  {len(quizzes)} quizzes, {payload['questions']} questions")
+        return 0
     if args.quiz_command == "check":
         quiz = quiz_model.load(args.quiz)
         payload = {
@@ -283,14 +295,18 @@ def _quiz(args: argparse.Namespace) -> int:
 
     from bookify.quiz import build as quiz_build
 
-    report = quiz_build.build(args.quiz, args.out_dir, args.build_dir, fmt=args.format, offline=args.offline)
+    build = quiz_build.build_set if args.quiz_set else quiz_build.build
+    report = build(args.quiz_set or args.quiz, args.out_dir, args.build_dir, fmt=args.format, offline=args.offline)
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
-        for name, output in report["outputs"].items():
-            print(f"{name:4} {output['path']}")
-        for issue in report["issues"]:
-            print(f"FAIL {issue}")
+        for item in report.get("quizzes", [report]):
+            for name, output in item["outputs"].items():
+                print(f"{name:4} {output['path']}")
+            for issue in item["issues"]:
+                print(f"FAIL {item['quiz']}: {issue}")
+        if "menu" in report:
+            print(f"menu {report['menu']['path']}")
         print(f"gate: {report['gate']}")
     return 0 if report["gate"] == "pass" else 3
 

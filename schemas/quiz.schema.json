@@ -26,7 +26,16 @@
       "additionalProperties": false,
       "properties": {
         "answerKey": {"enum": ["end", "none"], "description": "PDF: print the answer key after the questions, or omit it."},
+        "shuffleOptions": {
+          "description": "Shuffle single and multiple choice options at build time, the same way every build. Lets the author list the right answer first.",
+          "type": "boolean"
+        },
         "passMark": {"type": "number", "minimum": 0, "maximum": 1},
+        "home": {
+          "description": "HTML: file name of a menu page beside this one. Adds a link back to it and saves practice progress in the browser.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.html$",
+          "type": "string"
+        },
         "nameField": {"type": "boolean", "description": "PDF: print name and date lines under the title."}
       }
     },

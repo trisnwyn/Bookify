@@ -11,12 +11,16 @@ The page opens in practice mode; tabs in the top bar switch between:
   then every answer, explanation and the score against the pass mark.
 
 Bookify's type (Spectral, STIX Two Math via SVG) and navy accent carry the
-brand. Nothing is fetched or stored. The answers ship inside the page, so it
+brand. Nothing is fetched. With `settings.home` the page belongs to a set of
+quizzes: it links back to that menu page and keeps practice progress in the
+browser's localStorage, so leaving and returning resumes. Without it nothing is
+stored. The answers ship inside the page, so it
 suits self-study and practice, not a proctored exam.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from html import escape
 from typing import Any, Callable
@@ -35,6 +39,7 @@ UI_TEXT = (
     "Scramble and restart Take the exam Answers are revealed when you submit. "
     "Previous question Next question Skip question Finish practice Switch to? Your answers will be cleared. "
     "choose check / next move Ctrl Enter Shortcuts True False "
+    "Menu Back to menu Restart Quiz set sets Practise these? Your saved practice progress will be replaced. "
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?()[]%+−-–—·±×÷=<>/'\"’“”…✓✗←→↑↓"
 )
 
@@ -210,6 +215,10 @@ def _payload(quiz: model.Quiz) -> str:
         "passMark": quiz.settings.get("passMark"),
         "questions": questions,
     }
+    if quiz.settings.get("home"):
+        # Saved progress is only restored into the same version of the quiz.
+        canonical = json.dumps(quiz.data, sort_keys=True, ensure_ascii=False)
+        data["save"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
     return json.dumps(data, sort_keys=True, ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -257,6 +266,10 @@ main{max-width:44rem;margin:0 auto;padding:1.5rem 1rem 3rem;display:grid;gap:1re
 .exam-note{margin:1rem 0 0;padding:.6rem .8rem;border-radius:var(--radius-sm);background:var(--info-soft);color:var(--muted);font-size:.92rem}
 body:not([data-mode="exam"]) .exam-note{display:none}
 body[data-mode="practice"] .intro{display:none}
+.home,.btn.home-btn{text-decoration:none}
+.home{font-size:.9rem;font-weight:600;color:var(--primary);white-space:nowrap;padding:.3rem 0}
+.home:hover{text-decoration:underline}
+.home:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 /* Question cards */
 .q-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:.6rem}
 .q-head h2{margin:0;font-size:.85rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--primary)}
@@ -362,7 +375,7 @@ body:not([data-mode="exam"]) .exam-only{display:none!important}
   .topbar-title{display:none}.topbar-inner{justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){.bar span{transition:none}}
-@media print{body{background:#fff}.topbar,.actions,.submit-card,.results,.practice-nav,.practice-only,.selfmark{display:none!important}
+@media print{body{background:#fff}.home,.topbar,.actions,.submit-card,.results,.practice-nav,.practice-only,.selfmark{display:none!important}
   .question{display:block!important}.card{box-shadow:none;break-inside:avoid}}
 """
 
@@ -506,7 +519,7 @@ SCRIPT = r"""
 
   function inProgress(){
     if (state.mode === 'exam') return !state.submitted && originalOrder.some(function(id){ return answered(cards[id]); });
-    if (state.mode === 'practice') return !state.finished && Object.keys(state.results).length > 0;
+    if (state.mode === 'practice') return !storage && !state.finished && Object.keys(state.results).length > 0;
     return false;
   }
 
@@ -531,6 +544,66 @@ SCRIPT = r"""
     });
   }
 
+  // ---- Saved progress (quiz sets only) ------------------------------------
+  var saveKey = 'bookify-quiz:' + data.id, storage = null, restoring = false;
+  try { if (data.save) { storage = global.localStorage; storage.getItem(saveKey); } } catch (e) { storage = null; }
+
+  function readSaved(){
+    if (!storage) return null;
+    try {
+      var s = JSON.parse(storage.getItem(saveKey));
+      var ok = s && s.save === data.save && s.order.length && s.order.every(function(id){ return cards[id]; });
+      return ok ? s : null;
+    } catch (e) { return null; }
+  }
+  function writeSaved(){
+    if (!storage || restoring || state.mode !== 'practice') return;
+    var answers = {}, options = {};
+    state.order.forEach(function(id){
+      var card = cards[id];
+      if (!answered(card) && !isLocked(card)) return;
+      var r = response(card), chosen = $('.selfmark button.chosen', card);
+      answers[id] = {values: r.values, text: r.text, locked: isLocked(card), self: chosen ? chosen.dataset.self : null};
+    });
+    originalOrder.forEach(function(id){
+      if (byId[id].type === 'single' || byId[id].type === 'multiple')
+        options[id] = $$('.option input', cards[id]).map(function(i){ return i.value; });
+    });
+    try {
+      storage.setItem(saveKey, JSON.stringify({save: data.save, order: state.order, index: state.index,
+        finished: state.finished, results: state.results, answers: answers, options: options}));
+    } catch (e) { storage = null; }  // full or blocked: fall back to warning before leaving
+  }
+  function clearSaved(){ if (storage) try { storage.removeItem(saveKey); } catch (e) {} }
+  function markSelf(card, value){
+    $$('.selfmark button', card).forEach(function(b){ b.disabled = true; b.classList.toggle('chosen', b.dataset.self === value); });
+  }
+  function restore(saved){
+    restoring = true;
+    state.order = saved.order; state.results = saved.results;
+    saved.order.forEach(function(id){ deck.appendChild(cards[id]); });
+    Object.keys(saved.options).forEach(function(id){
+      var box = $('.options', cards[id]);
+      saved.options[id].forEach(function(value){
+        originalOptions[id].forEach(function(l){ if ($('input', l).value === value) box.appendChild(l); });
+      });
+      relabel(cards[id]);
+    });
+    Object.keys(saved.answers).forEach(function(id){
+      var card = cards[id], a = saved.answers[id];
+      controls(card).forEach(function(c){
+        if (c.type === 'radio' || c.type === 'checkbox') c.checked = a.values.indexOf(c.value) >= 0;
+        else c.value = a.text;
+      });
+      if (a.locked) reveal(card);
+      if (a.self !== null) markSelf(card, a.self);
+    });
+    numberCards(state.order);
+    state.index = saved.index;
+    restoring = false;
+    if (saved.finished) finishPractice(); else show(saved.index, false);
+  }
+
   // ---- Progress ------------------------------------------------------------
   function progress(){
     var label = $('.progress-label'), bar = $('.bar span');
@@ -551,6 +624,7 @@ SCRIPT = r"""
       var check = $('.check', cards[id]);
       if (check) check.disabled = isLocked(cards[id]) || !answered(cards[id]);
     });
+    writeSaved();
   }
 
   // ---- Practice ------------------------------------------------------------
@@ -558,7 +632,7 @@ SCRIPT = r"""
   function show(index, focus){
     state.index = Math.max(0, Math.min(index, state.order.length - 1));
     state.finished = false; delete body.dataset.finished;
-    state.order.forEach(function(id){ cards[id].classList.remove('current'); });
+    originalOrder.forEach(function(id){ cards[id].classList.remove('current'); });
     var card = current();
     card.classList.add('current');
     $('.summary').hidden = true; deck.hidden = false;
@@ -598,6 +672,7 @@ SCRIPT = r"""
     if (q.type === 'open') { var b = $('.selfmark button', card); if (b) b.focus(); }
     else $('#next').focus({preventScroll: true});
     updateNav();
+    writeSaved();
   }
   function next(){
     if (state.index < state.order.length - 1) show(state.index + 1);
@@ -661,15 +736,34 @@ SCRIPT = r"""
   function practiseMissed(){
     var missed = state.order.filter(function(id){ return state.results[id] !== true; });
     missed.forEach(function(id){ resetCard(cards[id]); delete state.results[id]; });
+    practiseSet(missed);
+  }
+  function practiseSet(ids){
     state.results = {};
     state.finished = false;
-    state.order = missed;
+    state.order = ids;
     state.order.forEach(function(id){ deck.appendChild(cards[id]); });
     numberCards(state.order);
     show(0);
   }
 
+  function restart(){
+    if (Object.keys(state.results).length && !state.finished && !confirm('Restart this set? Your answers so far will be cleared.')) return;
+    clearSaved();
+    start('practice');
+  }
+
   // ---- Exam ----------------------------------------------------------------
+  var examMissed = [];
+  function practiseExamMissed(){
+    var saved = readSaved();
+    if (saved && !saved.finished && Object.keys(saved.results).length &&
+        !confirm('Practise these? Your saved practice progress will be replaced.')) return;
+    var ids = examMissed.slice();
+    clearSaved();
+    start('practice');
+    practiseSet(ids);
+  }
   function submitExam(){
     var unanswered = originalOrder.filter(function(id){ return !answered(cards[id]); }).length;
     if (unanswered && !confirm(unanswered + ' unanswered question' + (unanswered === 1 ? '' : 's') + '. Submit anyway?')) return;
@@ -677,6 +771,9 @@ SCRIPT = r"""
     originalOrder.forEach(function(id){ responses[id] = response(cards[id]); reveal(cards[id]); });
     var result = score(data, responses);
     state.submitted = true;
+    examMissed = originalOrder.filter(function(id){ return result.results[id] === false; });
+    $('#exam-missed').hidden = examMissed.length === 0;
+    $('#exam-missed').textContent = 'Practise missed (' + examMissed.length + ')';
     var card = $('.results');
     $('.score', card).textContent = result.line;
     var badge = $('.badge', card);
@@ -704,7 +801,9 @@ SCRIPT = r"""
     numberCards(state.order);
     setMode(mode);
     deck.hidden = false;
-    if (mode === 'practice') show(0, focus);
+    var saved = mode === 'practice' ? readSaved() : null;
+    if (saved) restore(saved);
+    else if (mode === 'practice') show(0, focus);
     else { progress(); window.scrollTo(0, 0); }
   }
   function switchTo(mode){
@@ -730,6 +829,8 @@ SCRIPT = r"""
   $('#submit').addEventListener('click', submitExam);
   $('#reset').addEventListener('click', function(){ start('exam'); });
   $('#practise-missed').addEventListener('click', practiseMissed);
+  $('#exam-missed').addEventListener('click', practiseExamMissed);
+  $('#restart').addEventListener('click', restart);
   $('#restart-scrambled').addEventListener('click', function(){ state.finished = true; scramble(); });
   $('#take-exam').addEventListener('click', function(){ start('exam'); });
 
@@ -747,7 +848,7 @@ SCRIPT = r"""
     $$('.selfmark button', card).forEach(function(b){
       b.addEventListener('click', function(){
         if (state.mode !== 'practice') return;
-        $$('.selfmark button', card).forEach(function(x){ x.disabled = true; x.classList.toggle('chosen', x === b); });
+        markSelf(card, b.dataset.self);
         record(card, b.dataset.self === '1');
         $('#next').focus({preventScroll: true});
       });
@@ -770,7 +871,13 @@ SCRIPT = r"""
       else { var check = $('.check', card); if (check && !check.disabled) practiceReveal(card); }
       return;
     }
-    if (typing) return;
+    if (typing) {
+      // Arrows stay with the text cursor until it has nowhere left to go.
+      if (e.shiftKey || t.selectionStart !== t.selectionEnd) return;
+      if (e.key === 'ArrowLeft' && t.selectionStart === 0) { e.preventDefault(); prev(); }
+      else if (e.key === 'ArrowRight' && t.selectionEnd === t.value.length) { e.preventDefault(); next(); }
+      return;
+    }
     if (t && t.tagName === 'INPUT' && (t.type === 'radio' || t.type === 'checkbox') && /^Arrow(Up|Down)$/.test(e.key)) {
       e.preventDefault();
       var inputs = $$('input', card), i = inputs.indexOf(t);
@@ -796,6 +903,50 @@ SCRIPT = r"""
 """
 
 
+MENU_STYLE = """
+.menu{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+.menu a{display:flex;align-items:center;gap:1rem;color:var(--text);text-decoration:none;padding:1.1rem 1.5rem}
+.menu a:hover{border-color:var(--primary);background:var(--primary-soft)}
+.menu a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.menu .m-body{flex:1;min-width:0;display:grid;gap:.15rem}
+.menu strong{font-weight:600;font-size:1.1rem}
+.menu .m-sub{color:var(--muted);font-size:.95rem}
+.menu .m-count{font-size:.8rem;color:var(--subtle)}
+.menu svg{flex:none;width:1.25rem;height:1.25rem;color:var(--primary)}
+body[data-mode="menu"] .intro{display:block}
+"""
+
+
+def render_menu(quiz_set: model.QuizSet, font_css: str) -> str:
+    """The front page of a quiz set, in the same type, colours and cards as the quizzes."""
+    meta = quiz_set.metadata
+    title = escape(meta["title"])
+    total = sum(len(quiz.questions) for quiz in quiz_set.quizzes)
+    intro = ['<p class="eyebrow">Quiz set</p>', f"<h1>{title}</h1>"]
+    for key, cls in (("subtitle", "subtitle"), ("instructions", "instructions")):
+        if key in meta:
+            intro.append(f'<p class="{cls}">{escape(meta[key])}</p>')
+    intro.append(f'<ul class="facts"><li>{len(quiz_set.quizzes)} sets</li><li>{total} questions</li></ul>')
+    rows = []
+    for quiz in quiz_set.quizzes:
+        info = quiz.data["metadata"]
+        sub_line = f'<span class="m-sub">{escape(info["subtitle"])}</span>' if "subtitle" in info else ""
+        rows.append(
+            f'<li><a class="card" href="{quiz.id}.html"><span class="m-body"><strong>{escape(info["title"])}</strong>'
+            f'{sub_line}<span class="m-count">{len(quiz.questions)} questions</span></span>{ICON_NEXT}</a></li>'
+        )
+    return (
+        "<!DOCTYPE html>\n"
+        f'<html lang="{escape(meta.get("language", "en"))}"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="generator" content="Bookify">'
+        f'<link rel="icon" type="image/svg+xml" href="{FAVICON}">'
+        f"<title>{title}</title><style>{font_css}\n{STYLE}{MENU_STYLE}</style></head>"
+        f'<body data-mode="menu"><main><section class="card intro">{"".join(intro)}</section>'
+        f'<nav aria-label="Quiz sets"><ul class="menu">{"".join(rows)}</ul></nav></main></body></html>\n'
+    )
+
+
 def render(
     quiz: model.Quiz,
     svgs: dict[tuple[str, bool], str],
@@ -814,6 +965,10 @@ def render(
         facts[-1] += f" ({quiz.auto_points():g} marked automatically)"
     if quiz.settings.get("passMark") is not None:
         facts.append(f"Pass mark {round(quiz.settings['passMark'] * 100)}%")
+
+    home = quiz.settings.get("home")
+    home_link = f'<a class="home" href="{escape(home)}">← Menu</a>' if home else ""
+    home_button = f'<a class="btn home-btn" href="{escape(home)}">Back to menu</a>' if home else ""
 
     intro = [f'<p class="eyebrow">{escape(meta.get("author", "Quiz"))}</p>', f"<h1>{title}</h1>"]
     if "subtitle" in meta:
@@ -839,7 +994,7 @@ def render(
         f'<link rel="icon" type="image/svg+xml" href="{FAVICON}">'
         f"<title>{title}</title><style>{font_css}\n{STYLE}</style></head>"
         '<body data-mode="practice">'
-        f'<div class="topbar"><div class="topbar-inner"><span class="topbar-title">{title}</span>'
+        f'<div class="topbar"><div class="topbar-inner">{home_link}<span class="topbar-title">{title}</span>'
         '<span class="progress-label"></span>'
         '<div class="tabs" role="tablist" aria-label="Mode">'
         '<button type="button" class="tab" role="tab" data-tab="practice" aria-selected="true">Practice</button>'
@@ -848,11 +1003,13 @@ def render(
         '<div class="bar" aria-hidden="true"><span></span></div></div>'
         f'<main><section class="card intro">{"".join(intro)}</section>'
         '<div class="practice-bar practice-only"><span class="tally" aria-live="polite"></span>'
-        '<button type="button" class="btn btn-small" id="scramble" title="Shuffle the questions and options">Scramble</button></div>'
+        '<button type="button" class="btn btn-small" id="scramble" title="Shuffle the questions and options">Scramble</button>'
+        '<button type="button" class="btn btn-small" id="restart" title="Clear answers and start again">Restart</button></div>'
         '<section class="card results exam-only" aria-labelledby="results-h" hidden><h2 id="results-h">Results</h2>'
         '<p class="score" tabindex="-1"></p><span class="badge" hidden></span>'
         f'<ul class="review">{review}</ul>'
-        '<div class="actions"><button type="button" id="reset" class="btn">Try again</button></div></section>'
+        '<div class="actions"><button type="button" class="btn btn-primary" id="exam-missed">Practise missed</button>'
+        f'<button type="button" id="reset" class="btn">Try again</button>{home_button}</div></section>'
         f'<div id="deck">{questions}</div>'
         '<nav class="practice-nav" aria-label="Question navigation">'
         f'<button type="button" class="btn icon-btn" id="prev" aria-label="Previous question" title="Previous question (←)">{ICON_PREV}</button>'
@@ -864,7 +1021,7 @@ def render(
         '<ul class="review"></ul><div class="actions">'
         '<button type="button" class="btn btn-primary" id="practise-missed">Practise missed</button>'
         '<button type="button" class="btn" id="restart-scrambled">Scramble and restart</button>'
-        '<button type="button" class="btn" id="take-exam">Take the exam</button></div></section>'
+        f'<button type="button" class="btn" id="take-exam">Take the exam</button>{home_button}</div></section>'
         '<section class="card submit-card exam-only"><p></p>'
         '<button type="button" id="submit" class="btn btn-primary">Submit quiz</button></section>'
 

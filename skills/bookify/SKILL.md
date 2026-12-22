@@ -53,6 +53,24 @@ Use the normal manuscript schema. Add `--cheatsheet` to **both** build commands 
 
 ### Quiz
 
+**Write data, never code.** A quiz request produces only `quiz.yaml` files (plus one `set.yaml` when there are several). The engine owns all HTML, CSS, JavaScript, the menu, navigation, scoring, retry and saved progress. Do not write or post-process pages, generator scripts, build scripts or menus, and do not zip the output unless asked. If a request needs behaviour the engine lacks, say so and propose a change to the engine instead of patching one output.
+
+```yaml
+# set.yaml: only for two or more quizzes; builds start-here.html
+schemaVersion: "1.0"
+metadata: {title: "Chapter 3: Trade Theory", instructions: "Work through the sets in order."}
+quizzes: [set1.quiz.yaml, set2.quiz.yaml]
+```
+
+```bash
+bookify quiz check --set set.yaml
+bookify quiz build --set set.yaml --format html --offline --out-dir dist --build-dir build --json
+```
+
+Authoring rules: list the right option first and set `settings.shuffleOptions: true`; `equation` is visible before answering, so worked answers go in `explanationEquation`; every prompt stands on its own, because retry and scramble show questions out of order.
+
+For a single quiz:
+
 A quiz is a separate `quiz.yaml` (schema: `bookify quiz schema`; example: `schemas/examples/quiz.yaml`), not a book manuscript. Question types: `single`, `multiple`, `truefalse`, `numeric` (`{value, tolerance, unit}`), `short` (accepted answers, compared case-insensitively), and `open` (a model answer; self-marked online, hand-marked on paper). Formulas go in `equation`, `explanationEquation` and option `math` as plain Typst math without `$`, `#` or `\`. Give every question an `explanation` and `sources` anchors; source-faithful quizzes are rejected without anchors. Test understanding rather than recall of wording, make distractors plausible, and never make "all of the above" the only right answer.
 
 Ask once for the format if the request does not name one: `html` (interactive online quiz), `pdf` (printable quiz) or `both`.

@@ -196,7 +196,7 @@ Your agent drives these commands automatically; you can also run them directly f
 | --- | --- |
 | `bookify --version` | Print installed engine version |
 | `bookify setup [--platform auto\|…]` | One-step onboarding: Typst + skill for detected agents + doctor |
-| `bookify quiz check \| build --format html\|pdf\|both --offline` | Validate a `quiz.yaml`; build an offline interactive HTML quiz and/or printable PDF quiz |
+| `bookify quiz check \| build --format html\|pdf\|both --offline` | Validate a `quiz.yaml` (`--quiz`) or a `set.yaml` listing several (`--set`); build offline interactive HTML, with a menu page for a set, and/or printable PDF |
 | `bookify skill list \| install` | List or install the portable skill across agent platforms |
 | `bookify toolchain install \| doctor` | Install pinned Typst `0.15.1` or check the local stack |
 | `bookify fonts status \| install cjk` | Check or install the optional Noto Serif CJK JP font pack |

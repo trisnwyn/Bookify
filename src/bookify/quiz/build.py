@@ -295,12 +295,33 @@ def _sha256(path: Path) -> str:
 # --- Entry point --------------------------------------------------------------
 
 
-def build(quiz_path: Path, out_dir: Path, build_dir: Path, *, fmt: str, offline: bool, engine: Path | None = None) -> dict[str, Any]:
+def build_set(set_path: Path, out_dir: Path, build_dir: Path, *, fmt: str, offline: bool, engine: Path | None = None) -> dict[str, Any]:
+    """Build every quiz in a set and, for HTML, the menu page that links them."""
+    quiz_set = model.load_set(set_path)
+    engine = (engine or runtime.engine_root()).resolve()
+    reports = [
+        build(quiz, out_dir, build_dir / quiz.id, fmt=fmt, offline=offline, engine=engine)
+        for quiz in quiz_set.quizzes
+    ]
+    report: dict[str, Any] = {
+        "quizzes": reports,
+        "questions": sum(r["questions"] for r in reports),
+        "gate": "pass" if all(r["gate"] == "pass" for r in reports) else "fail",
+    }
+    if fmt in ("html", "both"):
+        text = json.dumps([quiz_set.metadata, [q.data["metadata"] for q in quiz_set.quizzes]], ensure_ascii=False)
+        page = out_dir.resolve() / model.MENU_PAGE
+        page.write_text(html_mod.render_menu(quiz_set, _font_faces(engine, text + html_mod.UI_TEXT)), encoding="utf-8")
+        report["menu"] = {"path": str(page), "sha256": _sha256(page)}
+    return report
+
+
+def build(source: Path | model.Quiz, out_dir: Path, build_dir: Path, *, fmt: str, offline: bool, engine: Path | None = None) -> dict[str, Any]:
     if not offline:
         raise BookifyError("BUILD_FAILED", "publishing requires --offline", "--offline")
     if fmt not in FORMATS:
         raise BookifyError("INPUT_INVALID", f"format must be one of {', '.join(FORMATS)}", "--format")
-    quiz = model.load(quiz_path)
+    quiz = source if isinstance(source, model.Quiz) else model.load(source)
     engine = (engine or runtime.engine_root()).resolve()
     doctor.run_or_fail(engine, engine / "toolchain.lock.json")
     out_dir = out_dir.resolve()

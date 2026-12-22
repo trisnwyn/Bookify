@@ -24,7 +24,7 @@ If the arguments explicitly request source-faithful mode, state the conflict, do
 not switch modes silently, and ask for one brief resolution: keep this quiz
 entry, or use `/bookify-source-faithful` for a book without teaching apparatus.
 
-Load the Bookify skill and follow its quiz instructions. Cover the source's
+Load the Bookify skill and follow its quiz instructions. Author data files only; the engine's templates make the pages. Cover the source's
 main topics in proportion, mix question types where they suit the material,
 and write a short explanation for every answer. Check the quiz, build it
 offline in the chosen format, inspect the PDF pages or the HTML page, fix
