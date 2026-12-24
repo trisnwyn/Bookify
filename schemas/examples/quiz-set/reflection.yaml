@@ -1,0 +1,21 @@
+schemaVersion: "1.0"
+id: tour-reflection
+mode: teachable
+metadata:
+  title: Self-marked reflection
+  subtitle: Open questions with model answers, no automatic score
+  author: Bookify Quiz Tour
+  language: en
+  instructions: Every question here is open. Write your answer, compare it with the model answer, and mark yourself. In exam mode, a quiz with nothing to mark automatically gives no pass or fail verdict.
+questions:
+  - id: favourite
+    type: open
+    topic: Reflection
+    prompt: Which feature of the quiz would help you most when revising, and why?
+    answer: For example, Practise missed, because it turns each mistake into a short practice round that repeats until everything is right.
+  - id: teach-it
+    type: open
+    topic: Reflection
+    points: 2
+    prompt: Explain the difference between practice mode and exam mode to a classmate who has never used the quiz.
+    answer: Practice shows one card at a time and reveals each answer as soon as you commit, so it is for learning. Exam shows every question at once and reveals nothing until you submit, so it is for testing yourself under realistic conditions.

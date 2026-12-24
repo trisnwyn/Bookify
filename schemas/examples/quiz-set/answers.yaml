@@ -1,0 +1,51 @@
+schemaVersion: "1.0"
+id: tour-answers
+mode: teachable
+metadata:
+  title: Typed answers
+  subtitle: Numbers, units, fractions and short text
+  author: Bookify Quiz Tour
+  language: en
+  instructions: Type your answer and press Enter (or Check). Numbers are read the way people write them.
+settings:
+  passMark: 0.7
+questions:
+  - id: change
+    type: numeric
+    topic: Numbers
+    prompt: A coffee costs 3.40 and you pay with a 5 note. How much change do you get?
+    answer: {value: 1.6, tolerance: 0.001}
+    explanation: Answers like 1.6, 1.60 or 1,60 all count. A tolerance allows for rounding.
+  - id: minutes
+    type: numeric
+    topic: Units
+    prompt: How many minutes are there in two and a half hours?
+    answer: {value: 150, unit: minutes}
+    explanation: You can type the number alone or with its unit, as in 150 minutes. A different unit, such as 150 hours, is marked wrong.
+  - id: fraction
+    type: numeric
+    topic: Numbers
+    prompt: Write three quarters as a number. A fraction is fine too.
+    answer: {value: 0.75}
+    explanation: 0.75, 0,75 and 3/4 are all accepted.
+  - id: integral
+    type: numeric
+    topic: Formulas
+    prompt: Evaluate the integral below.
+    equation: "integral_0^1 2 x dif x"
+    answer: {value: 1, tolerance: 0.001}
+    explanationEquation: "integral_0^1 2 x dif x = [x^2]_0^1 = 1"
+    explanation: An explanation can carry its own worked formula.
+  - id: one-page-mode
+    type: short
+    topic: Short answers
+    prompt: Which mode shows every question on one page and reveals the answers only when you submit?
+    answer: [exam, exam mode, the exam]
+    explanation: Short answers are compared without regard to capitals, spacing or a leading "the".
+  - id: plan
+    type: open
+    topic: Open questions
+    points: 2
+    prompt: In two or three sentences, describe how you would use practice mode in the week before an exam.
+    answer: Run each quiz once in practice, then use Practise missed until every card is right. Scramble the order the next day so you are recalling the answers, not the positions, and finish with one exam-mode attempt.
+    explanation: Open questions show a model answer, and you mark yourself with "I got it" or "I missed it".

@@ -1,0 +1,60 @@
+schemaVersion: "1.0"
+id: tour-basics
+mode: teachable
+metadata:
+  title: Practice mode basics
+  subtitle: One card at a time, answers straight away
+  author: Bookify Quiz Tour
+  language: en
+  instructions: Pick an answer on each card. Single-choice and true/false answers are revealed the moment you choose.
+settings:
+  passMark: 0.6
+  shuffleOptions: true
+questions:
+  - id: reveal-timing
+    type: single
+    topic: Practice
+    prompt: In practice mode, when is the answer to a single-choice question revealed?
+    options:
+      - id: instantly
+        text: As soon as you pick an option.
+      - id: check
+        text: After you press a Check button.
+      - id: end
+        text: Only at the end of the quiz.
+    answer: instantly
+    explanation: Single-choice and true/false cards reveal on the spot. You can also answer with the keys 1 to 8 or A to H.
+  - id: arrow-keys
+    type: truefalse
+    topic: Navigation
+    prompt: The left and right arrow keys move between questions in practice mode.
+    answer: true
+    explanation: The arrows move between cards, the same as the two icon buttons at the foot of each card. On the last card, the next button finishes the practice round.
+  - id: toolbar
+    type: multiple
+    topic: Practice
+    prompt: Which buttons sit in the practice toolbar above the card?
+    options:
+      - id: scramble
+        text: Scramble, which reshuffles the questions and their options.
+      - id: restart
+        text: Restart, which clears your answers and starts again.
+      - id: export
+        text: Export, which downloads your answers as a spreadsheet.
+      - id: hint
+        text: Hint, which removes one wrong option.
+    answer: [scramble, restart]
+    explanation: Questions with more than one right answer wait for Check (or Enter), so you can tick every option you mean before anything is revealed.
+  - id: formulas
+    type: single
+    topic: Formulas
+    prompt: Formulas are typeset by the same engine as the printed book. Which one is the quadratic formula?
+    options:
+      - id: quadratic
+        math: "x = (-b plus.minus sqrt(b^2 - 4 a c)) / (2 a)"
+      - id: pythagoras
+        math: "c = sqrt(a^2 + b^2)"
+      - id: area
+        math: "A = pi r^2"
+    answer: quadratic
+    explanation: Formulas stay sharp at any zoom and follow light or dark mode, because they are embedded as vector graphics.

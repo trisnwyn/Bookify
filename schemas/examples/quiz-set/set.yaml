@@ -1,0 +1,11 @@
+schemaVersion: "1.0"
+metadata:
+  title: Bookify Quiz Tour
+  subtitle: Every feature of an interactive quiz set, shown by using it
+  instructions: Work through the four quizzes in order. Each question teaches one feature while you try it. Your practice progress is saved in this browser, so you can leave and come back.
+  language: en
+quizzes:
+  - basics.yaml
+  - answers.yaml
+  - exam.yaml
+  - reflection.yaml

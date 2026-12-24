@@ -1,0 +1,59 @@
+schemaVersion: "1.0"
+id: tour-exam
+mode: teachable
+metadata:
+  title: Exam mode and results
+  subtitle: Answer everything, then submit for a score
+  author: Bookify Quiz Tour
+  language: en
+  instructions: Switch to the Exam tab at the top. Answer every question, then press Submit quiz to see your score against the 70% pass mark.
+settings:
+  passMark: 0.7
+questions:
+  - id: reveal-on-submit
+    type: truefalse
+    topic: Exam
+    prompt: In exam mode, answers and explanations stay hidden until you submit.
+    answer: true
+    explanation: That is the difference from practice. Submitting with gaps asks you to confirm first.
+  - id: results-card
+    type: multiple
+    topic: Results
+    prompt: What does the results card show after you submit?
+    options:
+      - id: score
+        text: Your score in points and as a percentage.
+      - id: badge
+        text: A Passed or Not passed yet badge against the pass mark.
+      - id: review
+        text: A list of every question marked right or wrong.
+      - id: leaderboard
+        text: How you rank against other students.
+    answer: [score, badge, review]
+    explanation: Nothing leaves your browser, so there is no ranking. Each line in the review jumps to its question.
+  - id: pass-points
+    type: numeric
+    topic: Results
+    points: 2
+    prompt: A quiz is worth 10 points and the pass mark is 70%. What is the lowest score that passes?
+    answer: {value: 7, unit: points}
+    explanation: Questions can be worth different points. This one is worth 2.
+  - id: after-results
+    type: single
+    topic: Results
+    prompt: What does Practise missed do on the results card?
+    options:
+      - id: deck
+        text: It starts practice mode with only the questions you got wrong.
+      - id: reset
+        text: It clears every answer and starts the exam again.
+      - id: key
+        text: It prints an answer key.
+    answer: deck
+    explanation: Try again restarts the exam; Practise missed turns your mistakes into a short practice round.
+  - id: way-back
+    type: short
+    topic: Quiz sets
+    prompt: Which page does the link at the top left of every quiz in a set take you back to?
+    answer: [menu, the menu, menu page, start here]
+    explanation: Each quiz in a set links back to the menu, and the menu lists every quiz with its question count.
