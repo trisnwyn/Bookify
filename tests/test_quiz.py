@@ -341,3 +341,9 @@ def test_inline_formulas_are_not_clipped(tmp_path: Path) -> None:
     svg = page.split('aria-label="x = (-b plus.minus')[1].split(">", 2)[1]
     height = float(re.search(r'height="([\d.]+)em"', svg).group(1))
     assert height > 1.8  # numerator, bar and denominator; one clipped line was about 1.26em
+
+
+def test_example_quiz_set_is_valid() -> None:
+    quiz_set = model.load_set(ROOT / "schemas" / "examples" / "quiz-set" / "set.yaml")
+    kinds = {q["type"] for quiz in quiz_set.quizzes for q in quiz.questions}
+    assert kinds == {"single", "multiple", "truefalse", "numeric", "short", "open"}  # the tour shows every type

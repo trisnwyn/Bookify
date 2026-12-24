@@ -18,7 +18,7 @@ from bookify.errors import BookifyError
 
 ENGINE_ENV = "BOOKIFY_ENGINE"
 CACHE_ENV = "BOOKIFY_CACHE_DIR"
-FALLBACK_VERSION = "0.2.2"
+FALLBACK_VERSION = "0.3.0"
 
 
 def version() -> str:

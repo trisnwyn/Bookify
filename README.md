@@ -144,7 +144,7 @@ Once installed, invoke a slash command (in Claude Code / OpenCode) or describe w
 | --- | --- |
 | `/bookify` *(default)* | **`source-faithful`** — turns your attached PDF/slides into a cleanly typeset book in original order with zero invented material. |
 | `/bookify-cheatsheet` | **`source-faithful`** — Condense the source into a compact reference sheet. Aim for one A4 page. |
-| `/bookify-quiz` | **`teachable`** — Practice quiz from your source as an **interactive HTML page** (instant feedback, score, works offline), a **printable PDF** with answer key, or both. |
+| `/bookify-quiz` | **`teachable`** — Practice quiz from your source as an **interactive HTML page** (practice and exam modes, instant feedback, works offline), a **printable PDF** with answer key, or both. Several topics become a **quiz set** with a menu page and saved progress; see the [Quiz Tour example](schemas/examples/quiz-set/). |
 | `/bookify-source-faithful` | Explicit **`source-faithful`** entry. |
 | `/bookify-teachable-textbook` | **`teachable`** — transforms your source into a standalone textbook or practice workbook with worked examples, explanations, and human-friendly exercises. |
 
