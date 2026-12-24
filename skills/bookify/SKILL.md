@@ -67,7 +67,7 @@ bookify quiz check --set set.yaml
 bookify quiz build --set set.yaml --format html --offline --out-dir dist --build-dir build --json
 ```
 
-Authoring rules: list the right option first and set `settings.shuffleOptions: true`; `equation` is visible before answering, so worked answers go in `explanationEquation`; every prompt stands on its own, because retry and scramble show questions out of order.
+Authoring rules: list the right option first and set `settings.shuffleOptions: true`; `equation` is visible before answering, so worked answers go in `explanationEquation`; every prompt stands on its own, because retry and scramble show questions out of order. Options must differ, and none may point at another by position ("all of the above", "both A and B").
 
 For a single quiz:
 

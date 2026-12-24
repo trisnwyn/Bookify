@@ -37,9 +37,9 @@ UI_TEXT = (
     "Select one answer. Select all that apply. Enter a number. Type your answer. Write your answer. "
     "Self-marked point Pass mark marked automatically Practice complete Practise missed "
     "Scramble and restart Take the exam Answers are revealed when you submit. "
-    "Previous question Next question Skip question Finish practice Switch to? Your answers will be cleared. "
+    "Previous question Next question Skip question Finish practice Cancel OK Submit Practise Your answers will be cleared. "
     "choose check / next move Ctrl Enter Shortcuts True False "
-    "Menu Back to menu Restart Quiz set sets Practise these? Your saved practice progress will be replaced. "
+    "That is not a number. Type digits, such as 2.5. This answer has not been marked. Menu Back to menu Restart Quiz set sets Practise these? Your saved practice progress will be replaced. "
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?()[]%+−-–—·±×÷=<>/'\"’“”…✓✗←→↑↓"
 )
 
@@ -90,6 +90,13 @@ ICON_SKIP = (
 )
 
 
+ICON_WARN = (
+    '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.6L18.4 17H1.6z" fill="none" '
+    'stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8v4M10 14.6v.1" fill="none" '
+    'stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>'
+)
+
+
 def _math(svgs: dict[tuple[str, bool], str], source: str, display: bool) -> str:
     svg = svgs[(source, display)]
     label = escape(source)
@@ -134,7 +141,9 @@ def _response(question: dict[str, Any], svgs: dict[tuple[str, bool], str]) -> st
         unit_html = f'<span class="unit">{escape(unit)}</span>' if unit else ""
         return (
             f'<div class="field short"><input type="text" inputmode="decimal" autocomplete="off" '
-            f'name="{qid}" aria-labelledby="p-{qid}" placeholder="0.0">{unit_html}</div>'
+            f'name="{qid}" aria-labelledby="p-{qid}" aria-describedby="w-{qid}" placeholder="0.0">{unit_html}</div>'
+            f'<div class="warn" id="w-{qid}" role="alert" hidden>{ICON_WARN}<span><strong>That is not a number.</strong> '
+            'Type digits, such as 2.5. This answer has not been marked.</span></div>'
         )
     if kind == "short":
         return (
@@ -290,7 +299,8 @@ body[data-mode="practice"] .intro{display:none}
 .option:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
 .option:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
 .letter{flex:none;font-weight:600;color:var(--muted);min-width:1.1ch}
-.option-body{flex:1}
+.option-body{flex:1;min-width:0}
+.prompt,.option-body,.feedback p,.intro h1,.menu .m-body,.key{overflow-wrap:anywhere}
 .mark{display:none;flex:none;margin-left:auto}
 .icon{width:1.25rem;height:1.25rem;display:block}
 .locked .option{cursor:default}
@@ -312,6 +322,11 @@ body[data-mode="practice"] .intro{display:none}
 .field.is-correct input{border-color:var(--success);background:var(--success-soft)}
 .field.is-wrong input{border-color:var(--danger);background:var(--danger-soft)}
 .unit{color:var(--muted)}
+.warn{display:flex;gap:.65rem;align-items:flex-start;margin-top:.75rem;padding:.8rem 1rem;color:var(--danger);background:var(--danger-soft);border:2px solid var(--danger);border-radius:var(--radius-sm)}
+.warn .icon{flex:none;margin-top:.15rem}
+.warn strong{display:block}
+.field.needs-number input{border:2px solid var(--danger);background:var(--danger-soft)}
+.field.needs-number input:focus{outline-color:var(--danger);border-color:var(--danger)}
 .actions{display:flex;gap:.75rem;margin-top:1.1rem;flex-wrap:wrap;align-items:center}
 .btn{font-size:.95rem;font-weight:600;min-height:2.6rem;padding:.45rem 1.15rem;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
 .btn:hover{background:var(--bg)}
@@ -352,6 +367,10 @@ kbd{font-family:inherit;font-size:.78rem;border:1px solid var(--border-strong);b
 @media (hover:none){.shortcuts{display:none}}
 body:not([data-mode="practice"]) .practice-only{display:none!important}
 body:not([data-mode="exam"]) .exam-only{display:none!important}
+.ask{max-width:min(24rem,calc(100vw - 2rem));padding:1.25rem 1.35rem;color:var(--text);background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);font:inherit}
+.ask::backdrop{background:rgba(10,12,16,.55)}
+.ask p{margin:0}
+.ask .actions{justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:.5rem 1rem;border-radius:999px;font-size:.9rem;z-index:10;box-shadow:0 4px 16px rgba(0,0,0,.18)}
 /* End screens */
 .submit-card{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
@@ -375,6 +394,12 @@ body:not([data-mode="exam"]) .exam-only{display:none!important}
   .topbar-title{display:none}.topbar-inner{justify-content:space-between}
 }
 @media (prefers-reduced-motion:reduce){.bar span{transition:none}}
+/* JavaScript off: the head script never tagged <html class="js">, so show the
+   intro and every question as a plain list, and hide controls that need a script. */
+html:not(.js) .intro,html:not(.js) .question{display:block!important}
+html:not(.js) .tabs,html:not(.js) .practice-only,html:not(.js) .practice-nav,html:not(.js) .question .actions,
+html:not(.js) .selfmark,html:not(.js) .bar,html:not(.js) .submit-card{display:none!important}
+.no-js{margin:1rem 0 0;padding:.6rem .8rem;border-radius:var(--radius-sm);background:var(--info-soft);font-size:.92rem}
 @media print{body{background:#fff}.home,.topbar,.actions,.submit-card,.results,.practice-nav,.practice-only,.selfmark{display:none!important}
   .question{display:block!important}.card{box-shadow:none;break-inside:avoid}}
 """
@@ -382,6 +407,34 @@ body:not([data-mode="exam"]) .exam-only{display:none!important}
 SCRIPT = r"""
 (function(global){
   function norm(s){ return String(s || '').normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' '); }
+
+  // Every value a typed number can reasonably mean: 1,000 / 1 000 / 0,75 / 4/3,
+  // optionally with the question's own unit. Empty when it is not a number.
+  function numbers(text, unit){
+    var s = norm(text).replace(/\u2212/g, '-').replace(/^[$\u00a3\u20ac\u00a5]\s*/, '');
+    var parts = /^([-+]?[\d.,\/ ]*\d\.?(?:e[-+]?\d+)?)\s*(.*)$/.exec(s) || /^([-+]?\.\d+)\s*(.*)$/.exec(s);
+    if (!parts) return [];
+    if (parts[2]) {
+      var words = function(t){ return norm(t).split(' ').map(function(w){ return w === 'percent' ? '%' : w.replace(/s$/, ''); }); };
+      var own = words(unit || ''), typed = words(parts[2]);
+      if (!unit || !typed.every(function(w, i){ return w === own[i]; })) return [];
+    }
+    var n = parts[1].replace(/\s/g, ''), forms = [n];
+    if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(n)) forms.push(n.replace(/,/g, ''));
+    if (/^[-+]?\d{1,3}(\.\d{3})+,\d+$/.test(n)) forms.push(n.replace(/\./g, '').replace(',', '.'));
+    if (/^[-+]?\d*,\d+$/.test(n)) forms.push(n.replace(',', '.'));
+    return forms.map(function(f){
+      var frac = /^([-+]?\d+)\/(\d+)$/.exec(f);
+      if (frac) return Number(frac[2]) ? Number(frac[1]) / Number(frac[2]) : NaN;
+      return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(f) ? parseFloat(f) : NaN;
+    }).filter(isFinite);
+  }
+  // Short answers ignore quotes, closing punctuation, a leading article and
+  // whether words are joined by a hyphen.
+  function loose(s){
+    return norm(s).replace(/[\u2018\u2019]/g, "'").replace(/^["'\u201c\u201d(]+|["'\u201c\u201d).!?;:,]+$/g, '')
+      .replace(/([^\d\s])[-\u2010-\u2015](?=[^\d\s])/g, '$1 ').replace(/^(a|an|the) /, '').trim();
+  }
 
   // Pure grading: q from the payload, response = {values: [...], text: '...'}.
   // Returns true / false, or null for a self-marked question.
@@ -394,12 +447,10 @@ SCRIPT = r"""
       return v.length === a.length && v.every(function(x, i){ return x === a[i]; });
     }
     if (q.type === 'numeric') {
-      var raw = norm(response.text).replace(/\u2212/g, '-').replace(/\s/g, '').replace(',', '.');
-      if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(raw)) return false;
-      var x = parseFloat(raw), target = q.answer.value, tol = q.answer.tolerance || 0;
-      return Math.abs(x - target) <= tol + 1e-9 * Math.max(1, Math.abs(target));
+      var target = q.answer.value, slack = (q.answer.tolerance || 0) + 1e-9 * Math.max(1, Math.abs(target));
+      return numbers(response.text, q.answer.unit).some(function(x){ return Math.abs(x - target) <= slack; });
     }
-    if (q.type === 'short') { var t = norm(response.text); return q.answer.some(function(s){ return norm(s) === t; }); }
+    if (q.type === 'short') { var t = loose(response.text); return q.answer.some(function(s){ return loose(s) === t; }); }
     return null;
   }
 
@@ -414,8 +465,12 @@ SCRIPT = r"""
       if (q.scored) { total += q.points; if (ok) got += q.points; }
     });
     var pct = total ? got / total : 0;
-    var passed = typeof data.passMark === 'number' ? pct >= data.passMark : null;
-    var line = 'Your score: ' + fmt(got) + ' of ' + fmt(total) + ' points (' + Math.round(pct * 100) + '%)';
+    // Nothing marked automatically (every question open): there is no score to
+    // judge, so no verdict either, only the model answers to compare against.
+    var passed = total && typeof data.passMark === 'number' ? pct >= data.passMark : null;
+    var line = total
+      ? 'Your score: ' + fmt(got) + ' of ' + fmt(total) + ' points (' + Math.round(pct * 100) + '%)'
+      : 'Self-marked: compare your answers with the model answers below.';
     return {got: got, total: total, pct: pct, passed: passed, line: line, results: results};
   }
 
@@ -466,7 +521,22 @@ SCRIPT = r"""
     return out.join(', ');
   }
 
+  function warn(card, on){
+    var box = $('.warn', card);
+    if (!box) return;
+    box.hidden = !on;
+    $('.field', card).classList.toggle('needs-number', on);
+    $('.field input', card).setAttribute('aria-invalid', on ? 'true' : 'false');
+  }
+  // Exam answers are marked on submit, so point out an unreadable number before then.
+  function checkNumber(card){
+    var q = byId[card.dataset.question];
+    if (q.type !== 'numeric') return;
+    var text = response(card).text;
+    warn(card, norm(text) !== '' && !numbers(text, q.answer.unit).length);
+  }
   function resetCard(card){
+    warn(card, false);
     controls(card).forEach(function(c){ c.disabled = false; if (c.type === 'radio' || c.type === 'checkbox') c.checked = false; else c.value = ''; });
     card.classList.remove('locked');
     $$('.option', card).forEach(function(l){ l.classList.remove('is-correct', 'is-wrong'); });
@@ -478,6 +548,7 @@ SCRIPT = r"""
 
   // Reveal one question: lock it, mark the options, show the explanation.
   function reveal(card){
+    warn(card, false);
     var q = byId[card.dataset.question];
     var ok = grade(q, response(card));
     var fb = $('.feedback', card);
@@ -517,10 +588,27 @@ SCRIPT = r"""
     });
   }
 
+  // Anything the learner would be sorry to lose, typed-but-unchecked text included.
+  function hasWork(){
+    return !state.finished && (Object.keys(state.results).length > 0 || state.order.some(function(id){ return answered(cards[id]); }));
+  }
+  // Work that would be lost by closing the page.
   function inProgress(){
+    if (persistent) return false;
+    if (Object.keys(held).length) return true;
     if (state.mode === 'exam') return !state.submitted && originalOrder.some(function(id){ return answered(cards[id]); });
-    if (state.mode === 'practice') return !storage && !state.finished && Object.keys(state.results).length > 0;
-    return false;
+    return hasWork();
+  }
+  // The browser's confirm() is silently refused in embedded previews, so ask in the page.
+  function ask(message, action, then){
+    var box = $('#ask');
+    if (!box.showModal) { then(); return; }
+    $('#ask-text').textContent = message;
+    $('#ask-yes').textContent = action;
+    // Plain buttons: a sandboxed preview also refuses form submission.
+    $('#ask-yes').onclick = function(){ box.close(); then(); };
+    $('#ask-no').onclick = function(){ box.close(); };
+    box.showModal();
   }
 
   function restoreOriginal(){
@@ -545,36 +633,82 @@ SCRIPT = r"""
   }
 
   // ---- Saved progress (quiz sets only) ------------------------------------
-  var saveKey = 'bookify-quiz:' + data.id, storage = null, restoring = false;
-  try { if (data.save) { storage = global.localStorage; storage.getItem(saveKey); } } catch (e) { storage = null; }
+  // Keyed by id and content, so two quizzes sharing an id cannot overwrite each other.
+  var saveKey = 'bookify-quiz:' + data.id + ':' + data.save, oldKey = 'bookify-quiz:' + data.id;
+  var examKey = saveKey + ':exam', restoring = false, seen = {}, persistent = false, held = {};
+  // Answers survive a change of tab either way; memory stands in when the browser keeps nothing.
+  var memory = {
+    getItem: function(k){ return held.hasOwnProperty(k) ? held[k] : null; },
+    setItem: function(k, v){ held[k] = v; },
+    removeItem: function(k){ delete held[k]; }
+  };
+  var storage = memory;
+  try { if (data.save) { var local = global.localStorage; local.getItem(saveKey); storage = local; persistent = true; } } catch (e) {}
 
-  function readSaved(){
-    if (!storage) return null;
+  function raw(key){
+    try { return storage.getItem(key) || (key === saveKey ? storage.getItem(oldKey) : null); } catch (e) { return null; }
+  }
+  function store(key, value){
     try {
-      var s = JSON.parse(storage.getItem(saveKey));
-      var ok = s && s.save === data.save && s.order.length && s.order.every(function(id){ return cards[id]; });
+      if (value === null) { storage.removeItem(key); if (key === saveKey) storage.removeItem(oldKey); }
+      else storage.setItem(key, value);
+      seen[key] = value;
+    } catch (e) {  // full or blocked: carry on in memory and warn before leaving
+      storage = memory; persistent = false;
+      if (value !== null) store(key, value);
+    }
+  }
+  function snapshot(card){
+    var r = response(card), chosen = $('.selfmark button.chosen', card);
+    return {values: r.values, text: r.text, locked: isLocked(card), self: chosen ? chosen.dataset.self : null};
+  }
+  function fill(card, a){
+    controls(card).forEach(function(c){
+      if (c.type === 'radio' || c.type === 'checkbox') c.checked = a.values.indexOf(c.value) >= 0;
+      else c.value = a.text;
+    });
+  }
+  function readExam(){
+    try { var s = JSON.parse(raw(examKey)); seen[examKey] = raw(examKey); return s && s.answers ? s : null; }
+    catch (e) { return null; }
+  }
+  function writeExam(){
+    if (state.submitted) return;
+    var answers = {};
+    originalOrder.forEach(function(id){ if (answered(cards[id])) answers[id] = snapshot(cards[id]); });
+    store(examKey, Object.keys(answers).length ? JSON.stringify({answers: answers}) : null);
+  }
+  // Another tab, or the back button, may have moved on since this page last saved.
+  function catchUp(){
+    if (!persistent || document.visibilityState === 'hidden' || state.submitted) return;
+    var key = state.mode === 'exam' ? examKey : saveKey;
+    if (raw(key) !== (seen[key] === undefined ? null : seen[key])) start(state.mode, false);
+  }
+  function readSaved(){
+    try {
+      var text = raw(saveKey), s = JSON.parse(text);
+      seen[saveKey] = text;
+      var ok = s && s.save === data.save && s.order.length && s.order.every(function(id){ return cards[id]; })
+        && s.answers && s.options && s.results && s.index >= 0 && s.index < s.order.length;
       return ok ? s : null;
     } catch (e) { return null; }
   }
   function writeSaved(){
-    if (!storage || restoring || state.mode !== 'practice') return;
+    if (restoring) return;
+    if (state.mode === 'exam') { writeExam(); return; }
     var answers = {}, options = {};
     state.order.forEach(function(id){
-      var card = cards[id];
-      if (!answered(card) && !isLocked(card)) return;
-      var r = response(card), chosen = $('.selfmark button.chosen', card);
-      answers[id] = {values: r.values, text: r.text, locked: isLocked(card), self: chosen ? chosen.dataset.self : null};
+      if (answered(cards[id]) || isLocked(cards[id])) answers[id] = snapshot(cards[id]);
     });
     originalOrder.forEach(function(id){
       if (byId[id].type === 'single' || byId[id].type === 'multiple')
         options[id] = $$('.option input', cards[id]).map(function(i){ return i.value; });
     });
-    try {
-      storage.setItem(saveKey, JSON.stringify({save: data.save, order: state.order, index: state.index,
-        finished: state.finished, results: state.results, answers: answers, options: options}));
-    } catch (e) { storage = null; }  // full or blocked: fall back to warning before leaving
+    store(saveKey, JSON.stringify({save: data.save, order: state.order, index: state.index,
+      finished: state.finished, results: state.results, answers: answers, options: options}));
   }
-  function clearSaved(){ if (storage) try { storage.removeItem(saveKey); } catch (e) {} }
+  function clearSaved(){ store(saveKey, null); }
+  function clearExam(){ store(examKey, null); }
   function markSelf(card, value){
     $$('.selfmark button', card).forEach(function(b){ b.disabled = true; b.classList.toggle('chosen', b.dataset.self === value); });
   }
@@ -591,10 +725,7 @@ SCRIPT = r"""
     });
     Object.keys(saved.answers).forEach(function(id){
       var card = cards[id], a = saved.answers[id];
-      controls(card).forEach(function(c){
-        if (c.type === 'radio' || c.type === 'checkbox') c.checked = a.values.indexOf(c.value) >= 0;
-        else c.value = a.text;
-      });
+      fill(card, a);
       if (a.locked) reveal(card);
       if (a.self !== null) markSelf(card, a.self);
     });
@@ -663,6 +794,12 @@ SCRIPT = r"""
   function practiceReveal(card){
     if (isLocked(card)) return;
     var q = byId[card.dataset.question];
+    if (q.type === 'numeric' && !numbers(response(card).text, q.answer.unit).length) {
+      // A typo is not a wrong answer: leave the question open.
+      warn(card, true);
+      var box = $('.field input', card); box.focus(); box.select();
+      return;
+    }
     var ok = reveal(card);
     if (ok === null) { say('Model answer shown. Mark whether you got it.'); }
     else {
@@ -685,7 +822,10 @@ SCRIPT = r"""
     return list;
   }
   function scramble(){
-    if (Object.keys(state.results).length && !state.finished && !confirm('Scramble and start again? Your answers so far will be cleared.')) return;
+    if (hasWork()) ask('Scramble and start again? Your answers so far will be cleared.', 'Scramble', shuffleAll);
+    else shuffleAll();
+  }
+  function shuffleAll(){
     resetAll();
     state.order = shuffle(originalOrder.slice());
     state.order.forEach(function(id){
@@ -748,29 +888,36 @@ SCRIPT = r"""
   }
 
   function restart(){
-    if (Object.keys(state.results).length && !state.finished && !confirm('Restart this set? Your answers so far will be cleared.')) return;
-    clearSaved();
-    start('practice');
+    var go = function(){ clearSaved(); start('practice'); };
+    if (hasWork()) ask('Restart this set? Your answers so far will be cleared.', 'Restart', go);
+    else go();
   }
 
   // ---- Exam ----------------------------------------------------------------
   var examMissed = [];
   function practiseExamMissed(){
     var saved = readSaved();
-    if (saved && !saved.finished && Object.keys(saved.results).length &&
-        !confirm('Practise these? Your saved practice progress will be replaced.')) return;
-    var ids = examMissed.slice();
-    clearSaved();
-    start('practice');
-    practiseSet(ids);
+    var go = function(){
+      var ids = examMissed.slice();
+      clearSaved();
+      start('practice');
+      practiseSet(ids);
+    };
+    if (saved && !saved.finished && Object.keys(saved.results).length)
+      ask('Practise these? Your saved practice progress will be replaced.', 'Practise', go);
+    else go();
   }
   function submitExam(){
     var unanswered = originalOrder.filter(function(id){ return !answered(cards[id]); }).length;
-    if (unanswered && !confirm(unanswered + ' unanswered question' + (unanswered === 1 ? '' : 's') + '. Submit anyway?')) return;
+    if (unanswered) ask(unanswered + ' unanswered question' + (unanswered === 1 ? '' : 's') + '. Submit anyway?', 'Submit', markExam);
+    else markExam();
+  }
+  function markExam(){
     var responses = {};
     originalOrder.forEach(function(id){ responses[id] = response(cards[id]); reveal(cards[id]); });
     var result = score(data, responses);
     state.submitted = true;
+    clearExam();
     examMissed = originalOrder.filter(function(id){ return result.results[id] === false; });
     $('#exam-missed').hidden = examMissed.length === 0;
     $('#exam-missed').textContent = 'Practise missed (' + examMissed.length + ')';
@@ -801,14 +948,18 @@ SCRIPT = r"""
     numberCards(state.order);
     setMode(mode);
     deck.hidden = false;
-    var saved = mode === 'practice' ? readSaved() : null;
-    if (saved) restore(saved);
-    else if (mode === 'practice') show(0, focus);
-    else { progress(); window.scrollTo(0, 0); }
+    if (mode === 'practice') {
+      var saved = readSaved();
+      if (!saved) show(0, focus);
+      else try { restore(saved); } catch (e) { restoring = false; clearSaved(); start(mode, focus); }
+    } else {
+      var exam = readExam();
+      if (exam) Object.keys(exam.answers).forEach(function(id){ if (cards[id]) { fill(cards[id], exam.answers[id]); checkNumber(cards[id]); } });
+      progress(); window.scrollTo(0, 0);
+    }
   }
   function switchTo(mode){
     if (mode === state.mode) return;
-    if (inProgress() && !confirm('Switch to ' + mode + '? Your ' + state.mode + ' answers will be cleared.')) return;
     start(mode, false);  // keep focus on the tab
   }
 
@@ -827,7 +978,7 @@ SCRIPT = r"""
   $('#prev').addEventListener('click', prev);
   $('#scramble').addEventListener('click', scramble);
   $('#submit').addEventListener('click', submitExam);
-  $('#reset').addEventListener('click', function(){ start('exam'); });
+  $('#reset').addEventListener('click', function(){ clearExam(); start('exam'); });
   $('#practise-missed').addEventListener('click', practiseMissed);
   $('#exam-missed').addEventListener('click', practiseExamMissed);
   $('#restart').addEventListener('click', restart);
@@ -854,12 +1005,23 @@ SCRIPT = r"""
       });
     });
   });
+  originalOrder.forEach(function(id){
+    var box = byId[id].type === 'numeric' && $('.field input', cards[id]);
+    if (!box) return;
+    box.addEventListener('input', function(){ warn(cards[id], false); });
+    box.addEventListener('change', function(){ if (state.mode === 'exam') checkNumber(cards[id]); });
+  });
   document.addEventListener('input', progress);
   document.addEventListener('change', progress);
 
   // Keyboard: practice only. Arrow keys on an option move focus without
   // choosing, so moving through options never locks in an answer.
   document.addEventListener('keydown', function(e){
+    // Enter while an input method is composing only confirms the text.
+    if (e.isComposing || e.keyCode === 229) return;
+    if ($('#ask').open) return;
+    // A held Enter must not run through several questions, even on a focused button.
+    if (e.repeat && e.key === 'Enter' && !(e.target && e.target.tagName === 'TEXTAREA')) { e.preventDefault(); return; }
     if (state.mode !== 'practice' || state.finished || e.altKey || e.metaKey && e.key !== 'Enter' || e.ctrlKey && e.key !== 'Enter') return;
     var card = current(), t = e.target;
     var typing = t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type === 'text'));
@@ -873,7 +1035,7 @@ SCRIPT = r"""
     }
     if (typing) {
       // Arrows stay with the text cursor until it has nowhere left to go.
-      if (e.shiftKey || t.selectionStart !== t.selectionEnd) return;
+      if (e.repeat || e.shiftKey || t.selectionStart !== t.selectionEnd) return;
       if (e.key === 'ArrowLeft' && t.selectionStart === 0) { e.preventDefault(); prev(); }
       else if (e.key === 'ArrowRight' && t.selectionEnd === t.value.length) { e.preventDefault(); next(); }
       return;
@@ -885,9 +1047,10 @@ SCRIPT = r"""
       if (to) to.focus();
       return;
     }
-    if (e.key === 'ArrowRight') { e.preventDefault(); next(); return; }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); return; }
-    if (isLocked(card)) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat) next(); return; }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); if (!e.repeat) prev(); return; }
+    // Letter and digit shortcuts answer only from the question itself, never from a toolbar.
+    if (e.repeat || isLocked(card) || (t !== body && !card.contains(t))) return;
     var k = e.key.length === 1 ? e.key.toUpperCase() : '';
     var pos = '12345678'.indexOf(k); if (pos < 0) pos = LETTERS.indexOf(k);
     if (pos >= 0 && k) {
@@ -896,9 +1059,12 @@ SCRIPT = r"""
     }
   });
 
+  document.addEventListener('visibilitychange', catchUp);
+  window.addEventListener('focus', catchUp);
+  window.addEventListener('pageshow', function(e){ if (e.persisted) catchUp(); });
   window.addEventListener('beforeunload', function(e){ if (inProgress()) { e.preventDefault(); e.returnValue = ''; } });
 
-  start('practice', false);
+  start(readExam() ? 'exam' : 'practice', false);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 """
 
@@ -917,6 +1083,10 @@ body[data-mode="menu"] .intro{display:block}
 """
 
 
+def _count(n: int, noun: str, plural: str | None = None) -> str:
+    return f"{n} {noun if n == 1 else plural or noun + 's'}"
+
+
 def render_menu(quiz_set: model.QuizSet, font_css: str) -> str:
     """The front page of a quiz set, in the same type, colours and cards as the quizzes."""
     meta = quiz_set.metadata
@@ -926,14 +1096,14 @@ def render_menu(quiz_set: model.QuizSet, font_css: str) -> str:
     for key, cls in (("subtitle", "subtitle"), ("instructions", "instructions")):
         if key in meta:
             intro.append(f'<p class="{cls}">{escape(meta[key])}</p>')
-    intro.append(f'<ul class="facts"><li>{len(quiz_set.quizzes)} sets</li><li>{total} questions</li></ul>')
+    intro.append(f'<ul class="facts"><li>{_count(len(quiz_set.quizzes), "quiz", "quizzes")}</li><li>{_count(total, "question")}</li></ul>')
     rows = []
     for quiz in quiz_set.quizzes:
         info = quiz.data["metadata"]
         sub_line = f'<span class="m-sub">{escape(info["subtitle"])}</span>' if "subtitle" in info else ""
         rows.append(
             f'<li><a class="card" href="{quiz.id}.html"><span class="m-body"><strong>{escape(info["title"])}</strong>'
-            f'{sub_line}<span class="m-count">{len(quiz.questions)} questions</span></span>{ICON_NEXT}</a></li>'
+            f'{sub_line}<span class="m-count">{_count(len(quiz.questions), "question")}</span></span>{ICON_NEXT}</a></li>'
         )
     return (
         "<!DOCTYPE html>\n"
@@ -943,7 +1113,7 @@ def render_menu(quiz_set: model.QuizSet, font_css: str) -> str:
         f'<link rel="icon" type="image/svg+xml" href="{FAVICON}">'
         f"<title>{title}</title><style>{font_css}\n{STYLE}{MENU_STYLE}</style></head>"
         f'<body data-mode="menu"><main><section class="card intro">{"".join(intro)}</section>'
-        f'<nav aria-label="Quiz sets"><ul class="menu">{"".join(rows)}</ul></nav></main></body></html>\n'
+        f'<nav aria-label="Quizzes"><ul class="menu">{"".join(rows)}</ul></nav></main></body></html>\n'
     )
 
 
@@ -960,10 +1130,12 @@ def render(
     title = escape(meta["title"])
     count = len(quiz.questions)
 
-    facts = [f"{count} question{'s' if count != 1 else ''}", f"{quiz.total_points():g} points"]
-    if quiz.auto_points() != quiz.total_points():
+    facts = [_count(count, "question"), f"{quiz.total_points():g} points"]
+    if not quiz.auto_points():
+        facts[-1] += ", all self-marked"
+    elif quiz.auto_points() != quiz.total_points():
         facts[-1] += f" ({quiz.auto_points():g} marked automatically)"
-    if quiz.settings.get("passMark") is not None:
+    if quiz.settings.get("passMark") is not None and quiz.auto_points():
         facts.append(f"Pass mark {round(quiz.settings['passMark'] * 100)}%")
 
     home = quiz.settings.get("home")
@@ -977,6 +1149,10 @@ def render(
         intro.append(f'<p class="instructions">{escape(meta["instructions"])}</p>')
     intro.append('<ul class="facts">' + "".join(f"<li>{escape(fact)}</li>" for fact in facts) + "</ul>")
     intro.append('<p class="exam-note">Exam mode. Answers are revealed when you submit.</p>')
+    intro.append(
+        '<noscript><p class="no-js">JavaScript is turned off, so answers cannot be checked on this page. '
+        "Every question is listed below; turn JavaScript on to practise or take the exam.</p></noscript>"
+    )
 
     questions = "".join(
         _question(number, count, question, svgs, answer_text) for number, question in enumerate(quiz.questions, start=1)
@@ -992,7 +1168,8 @@ def render(
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="generator" content="Bookify">'
         f'<link rel="icon" type="image/svg+xml" href="{FAVICON}">'
-        f"<title>{title}</title><style>{font_css}\n{STYLE}</style></head>"
+        f"<title>{title}</title><style>{font_css}\n{STYLE}</style>"
+        '<script id="js-on">document.documentElement.className += " js";</script></head>'
         '<body data-mode="practice">'
         f'<div class="topbar"><div class="topbar-inner">{home_link}<span class="topbar-title">{title}</span>'
         '<span class="progress-label"></span>'
@@ -1026,6 +1203,9 @@ def render(
         '<button type="button" id="submit" class="btn btn-primary">Submit quiz</button></section>'
 
         "</main>"
+        '<dialog class="ask" id="ask" aria-labelledby="ask-text"><p id="ask-text"></p>'
+        '<div class="actions"><button type="button" class="btn" id="ask-no">Cancel</button>'
+        '<button type="button" class="btn btn-primary" id="ask-yes">OK</button></div></dialog>'
         '<div class="toast" id="toast" role="status" hidden></div>'
         '<div class="visually-hidden" id="announcer" aria-live="assertive"></div>'
         f'<template id="icon-ok">{ICON_OK}</template><template id="icon-bad">{ICON_BAD}</template>'

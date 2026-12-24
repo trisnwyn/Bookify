@@ -238,3 +238,106 @@ def test_quiz_set_builds_a_linked_menu(tmp_path: Path) -> None:
     assert 'href="regularised-regression-check.html"' in front and "Course &lt;1&gt;" in front
     page = Path(report["quizzes"][0]["outputs"]["html"]["path"]).read_text(encoding="utf-8")
     assert '<a class="home" href="start-here.html">' in page
+
+
+FORMATS_JS = r"""
+const fs = require('fs');
+const markup = fs.readFileSync(process.argv[2], 'utf8');
+eval(markup.match(/<script>([\s\S]*?)<\/script>/)[1]);
+const cases = JSON.parse(process.argv[3]);
+console.log(JSON.stringify(cases.map(([type, answer, text]) =>
+  globalThis.BookifyQuiz.grade({type, answer, scored: true}, {text}))));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_typed_answers_are_read_the_way_people_write_them(built: dict, tmp_path: Path) -> None:
+    tonnes = {"value": 14, "unit": "tonnes of rice"}
+    cases = [
+        ("numeric", {"value": 1000}, "1,000", True), ("numeric", {"value": 1000}, "1 000", True),
+        ("numeric", {"value": 0.75}, "0,75", True), ("numeric", {"value": 0.75}, "3/4", True),
+        ("numeric", {"value": 1234.5}, "1.234,5", True), ("numeric", tonnes, "14 tonnes", True),
+        ("numeric", tonnes, "14 tonne of rice", True), ("numeric", {"value": 10, "unit": "percent"}, "10%", True),
+        ("numeric", tonnes, "14 kg", False), ("numeric", {"value": 14}, "abc", False),
+        ("numeric", {"value": 1}, "1/0", False),
+        ("short", ["zero-sum"], "Zero sum.", True), ("short", ["opportunity cost"], "the opportunity cost", True),
+        ("short", ["-1"], "1", False), ("short", ["zero"], "positive", False),
+    ]
+    script = tmp_path / "formats.js"
+    script.write_text(FORMATS_JS, encoding="utf-8")
+    result = subprocess.run(
+        ["node", str(script), built["first"]["outputs"]["html"]["path"], json.dumps([c[:3] for c in cases])],
+        capture_output=True, text=True, check=True,
+    )
+    wrong = [c for c, got in zip(cases, json.loads(result.stdout)) if got != c[3]]
+    assert wrong == []
+
+
+def test_options_that_read_the_same_are_rejected(tmp_path: Path) -> None:
+    data = example()
+    data["questions"][1]["options"][1]["text"] = data["questions"][1]["options"][0]["text"]
+    with pytest.raises(BookifyError, match="read the same"):
+        model.load(write(tmp_path, data))
+
+
+def test_page_without_javascript_lists_every_question(built: dict) -> None:
+    markup = Path(built["first"]["outputs"]["html"]["path"]).read_text(encoding="utf-8")
+    head = markup.split("</head>")[0]
+    # Tagged before first paint, so scripted pages never flash the fallback.
+    assert '<script id="js-on">' in head
+    assert "html:not(.js) .intro,html:not(.js) .question{display:block!important}" in head
+    assert '<noscript><p class="no-js">JavaScript is turned off' in markup
+
+
+def test_set_menu_counts_read_naturally(tmp_path: Path) -> None:
+    data = example()
+    data["questions"] = data["questions"][:1]
+    write(tmp_path, data)
+    menu = tmp_path / "set.yaml"
+    menu.write_text(yaml.safe_dump({"schemaVersion": "1.0", "metadata": {"title": "Course"}, "quizzes": ["quiz.yaml"]}))
+    report = quiz_build.build_set(menu, tmp_path / "dist", tmp_path / "build", fmt="html", offline=True)
+    front = Path(report["menu"]["path"]).read_text(encoding="utf-8")
+    assert "<li>1 quiz</li><li>1 question</li>" in front
+    assert '<span class="m-count">1 question</span>' in front
+
+
+SCORE_JS = r"""
+const fs = require('fs');
+const markup = fs.readFileSync(process.argv[2], 'utf8');
+eval(markup.match(/<script>([\s\S]*?)<\/script>/)[1]);
+const data = {passMark: 0.7, questions: [{id: 'essay', type: 'open', points: 2, scored: false}]};
+console.log(JSON.stringify(globalThis.BookifyQuiz.score(data, {essay: {text: 'My answer'}})));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_self_marked_quiz_gets_no_verdict(built: dict, tmp_path: Path) -> None:
+    script = tmp_path / "score.js"
+    script.write_text(SCORE_JS, encoding="utf-8")
+    result = subprocess.run(
+        ["node", str(script), built["first"]["outputs"]["html"]["path"]], capture_output=True, text=True, check=True,
+    )
+    scored = json.loads(result.stdout)
+    assert scored["passed"] is None  # not "Not passed yet" when nothing could be marked
+    assert scored["line"].startswith("Self-marked")
+
+
+def test_self_marked_quiz_does_not_advertise_a_pass_mark(tmp_path: Path) -> None:
+    data = example()
+    data["questions"] = [q for q in data["questions"] if q["type"] == "open"]
+    report = quiz_build.build(write(tmp_path, data), tmp_path / "dist", tmp_path / "build", fmt="html", offline=True)
+    page = Path(report["outputs"]["html"]["path"]).read_text(encoding="utf-8")
+    intro = page.split('<section class="card intro">')[1].split("</section>")[0]
+    assert "Pass mark" not in intro and "all self-marked" in intro
+
+
+def test_inline_formulas_are_not_clipped(tmp_path: Path) -> None:
+    # The formula pages were once sized to the text line box (cap height to
+    # baseline), which cut off an inline fraction's denominator.
+    data = example()
+    data["questions"][0]["options"][0] = {"id": "a", "math": "x = (-b plus.minus sqrt(b^2 - 4 a c)) / (2 a)"}
+    report = quiz_build.build(write(tmp_path, data), tmp_path / "dist", tmp_path / "build", fmt="html", offline=True)
+    page = Path(report["outputs"]["html"]["path"]).read_text(encoding="utf-8")
+    svg = page.split('aria-label="x = (-b plus.minus')[1].split(">", 2)[1]
+    height = float(re.search(r'height="([\d.]+)em"', svg).group(1))
+    assert height > 1.8  # numerator, bar and denominator; one clipped line was about 1.26em

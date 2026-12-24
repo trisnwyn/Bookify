@@ -101,6 +101,9 @@ def validate(data: Any) -> None:
             ids = [option["id"] for option in question["options"]]
             if len(ids) != len(set(ids)):
                 raise BookifyError("SCHEMA_INVALID", "option ids must be unique", f"{where}/options")
+            shown = [(o.get("text", "").strip().casefold(), o.get("math", "")) for o in question["options"]]
+            if len(shown) != len(set(shown)):
+                raise BookifyError("SCHEMA_INVALID", "two options read the same", f"{where}/options")
             answers = [question["answer"]] if kind == "single" else question["answer"]
             missing = [answer for answer in answers if answer not in ids]
             if missing:

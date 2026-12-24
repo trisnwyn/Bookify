@@ -5,7 +5,9 @@
 #let doc = json(sys.inputs.data)
 
 #set page(width: auto, height: auto, margin: tokens.cover.inset, fill: none)
-#set text(font: (fonts.latin, fonts.japanese), size: tokens.type.body)
+// Size each page to the glyphs' real bounds. The default line box (cap height
+// to baseline) clips anything taller, such as an inline fraction's denominator.
+#set text(font: (fonts.latin, fonts.japanese), size: tokens.type.body, top-edge: "bounds", bottom-edge: "bounds")
 #show math.equation: set text(font: fonts.maths)
 
 #for (index, item) in doc.math.enumerate() {
