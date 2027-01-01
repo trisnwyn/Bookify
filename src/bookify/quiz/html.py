@@ -67,14 +67,15 @@ ICON_INFO = (
     'stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" fill="none" stroke="currentColor" '
     'stroke-width="1.9" stroke-linecap="round"/></svg>'
 )
-# Tab icon, embedded as a data URI so the file stays self-contained: the house
-# navy (--primary in light mode) with a white check mark.
+# Bookify tab icon, embedded as a data URI so the file stays self-contained: an
+# open book, one white and one amber page, on the house navy (--primary in light
+# mode). Kept to two flat shapes so it still reads at 16px.
 FAVICON = (
     "data:image/svg+xml,"
     "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
     "%3Crect width='32' height='32' rx='7' fill='%232f3e5c'/%3E"
-    "%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='%23fff' stroke-width='3.2' "
-    "stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    "%3Cpath d='M14.7 10.5C12 8 8.5 7.3 5 7.5V23.5C8.5 23.3 12 24 14.7 26Z' fill='%23fff'/%3E"
+    "%3Cpath d='M17.3 10.5C20 8 23.5 7.3 27 7.5V23.5C23.5 23.3 20 24 17.3 26Z' fill='%23f2b84b'/%3E%3C/svg%3E"
 )
 ICON_PREV = (
     '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" '
