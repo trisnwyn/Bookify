@@ -72,7 +72,7 @@ contracts in one book).
 - [ ] The visual system is coherent: hierarchy, body measure, margins, serif
       family and white space are intentional.
 - [ ] Figures do real work; there is no filler and no quota. A book with no
-      illustration is acceptable if the material does not need one.
+      body illustration is acceptable if the material does not need one.
 - [ ] Composition is explicit data: `full`, `side-left` or `side-right`; absent
       means full; charts and diagrams carry no composition.
 - [ ] A side illustration's companion is the immediately following prose block in
@@ -101,9 +101,11 @@ contracts in one book).
       reference, and no number ends with a period (D3).
 - [ ] One selected cover composition (cover-1 … cover-7) renders; an absent
       selection is reported as `engine-fallback` (`cover-3`), never claimed as a
-      user choice. An art-bearing composition with no artwork record shows a
-      blank field and `artwork: absent`; nothing is invented. No folio, no
-      colour, no stock image, no chapter index (D2).
+      user choice. No folio and no chapter index (D2).
+- [ ] The cover has an illustration: an SVG drawn for this book in the house
+      line style, or a `bookify cover` mockup when the topic is hard to picture.
+      The report says `artwork: present`, never `artwork: absent`, unless the
+      user asked for a cover without art. It was inspected at full size.
 - [ ] Each chapter heading is one `Chapter n: Title` line followed by at least
       one visible body blank line; every heading keeps that blank line before
       prose, a figure or a caption (D4, D6).

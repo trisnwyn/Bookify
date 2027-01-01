@@ -1,0 +1,15 @@
+schemaVersion: "1.0"
+id: cover-owl
+path: assets/illustrations/cover-owl/cover-owl.svg
+originUrl: "local:assets/illustrations/cover-owl/cover-owl.svg"
+creator: "Bookify (AI-assisted vector drawing)"
+licence: "Redrawn from reference for Bookify and approved for use here by the repository owner; no licence from the publisher of the reference cover is recorded"
+credit: "Cover artwork: Bookify mockup library."
+caption: "An owl on a branch in straight-line wireframe."
+alt: "An owl perched on a thick branch, looking down to the right, drawn as a faceted mesh of fine straight black lines."
+kind: conceptual_artwork
+rightsStatus: verified
+sha256: "7ddfa3627298e238e487c0d948db2ba25819ceae7918a1deda9fdac19b84e32f"
+evidence:
+  method: "Vector line mesh redrawn from the animal on the published cover of \"AI Engineering\". The typography, badges and layout of that cover are not reproduced. The opaque white background was removed so the art sits on any cover field."
+  source: "Reference image supplied by the repository owner: the cover of \"AI Engineering\"."

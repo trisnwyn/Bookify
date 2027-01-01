@@ -13,3 +13,4 @@
 vendor/typst/** text eol=lf
 typst/** text eol=lf
 schemas/** text eol=lf
+assets/illustrations/cover-*/** text eol=lf

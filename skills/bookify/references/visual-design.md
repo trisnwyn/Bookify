@@ -33,10 +33,11 @@ opener, numbering or caption markup.
   as data by `metadata.cover.composition`. There is no house default cover:
   absent a selection the engine renders `cover-3`, the typographic composition,
   and records `selection: engine-fallback`; it never presents that as the user's
-  choice. `cover-3` has no illustration field. The other six reserve a field for
-  an optional rights-checked `metadata.cover.artwork` (an illustration record
-  id); with no artwork the field is blank and the report says `artwork: absent`.
-  Never synthesize art, a burst, a stock image or a placeholder label. Every
+  choice. `cover-3` has no illustration field. The other six take a
+  rights-checked `metadata.cover.artwork` (an illustration record id); with no
+  artwork the field is blank, the report says `artwork: absent` and the build
+  warns. The engine never draws art itself, so the author must supply it: see
+  "Cover illustration" below. Every
   composition prints only supplied metadata, at 34/12.6/8.4 pt, monochrome, with
   no folio and no chapter index. A title that will not fit three lines fails the
   build with the `metadata.title` locator; it is never shrunk.
@@ -181,6 +182,67 @@ by counting figures. Charts must be labelled synthetic where they are synthetic;
 diagrams illustrative where they are illustrative; reconstructions named as such.
 Every illustration carries its rights record and credit. See
 `source-and-provenance.md` for rights rules.
+
+The no-quota rule is about body pages. The cover is the exception: it always
+carries an illustration.
+
+## Cover illustration
+
+**Every book cover has an illustration.** Always set `metadata.cover` with an
+art-bearing composition (`cover-1`, `cover-2`, `cover-4` … `cover-7`) and an
+`artwork`. Use `cover-3`, or an empty field, only when the user explicitly asks
+for a cover without art. Cheatsheets have no cover, so this does not apply.
+
+1. **Draw an SVG for this book first.** Pick one concrete image from the
+   subject: an object, mechanism, landscape, curve or structure a reader of the
+   book would recognise. One strong motif beats a collage of icons.
+2. **If the topic is hard to picture, use a mockup.** This is for abstract
+   subjects, or when two honest attempts still look weak or generic. Run
+   `bookify cover list`, then `bookify cover use cover-owl --workspace <book>`;
+   it copies the art and its rights record. The mockups are `cover-bird`,
+   `cover-bull`, `cover-chick`, `cover-octopus`, `cover-owl` and
+   `cover-possums`. Choose by mood and shape, vary the choice between books, and
+   do not claim the animal means something.
+
+Drawing rules, so the art belongs to the house style:
+
+- Line art: fine strokes, parallel contours, hatching, wireframe or engraving.
+  Build tone from line density, not from gradients, shadows, filters or glows.
+- Ink only: `#000000`, `#4d4d4d`, `#7a7a7a`, `#a8a8a8`, with `#e6e6e6` for a
+  pale area. Keep the background transparent; never add a white rectangle.
+- No text, letters, logos, people's likenesses or copied artwork. No
+  `<image>`, script, external reference or embedded font.
+- Match the field's shape and fill the `viewBox` edge to edge, since art is
+  scaled to fit: `cover-1` and `cover-2` are about square, `cover-4` is a
+  475 × 330 landscape, `cover-5` to `cover-7` are square and small, so use fewer,
+  heavier lines there. After scaling, main strokes should print at 0.4–1.2 pt.
+- For dense or repeated geometry, compute the coordinates with a short
+  throwaway script instead of guessing them by hand.
+
+Save it as `assets/illustrations/cover-art/cover-art.svg` beside this
+`record.yaml`:
+
+```yaml
+schemaVersion: "1.0"
+id: cover-art
+path: assets/illustrations/cover-art/cover-art.svg
+originUrl: "local:assets/illustrations/cover-art/cover-art.svg"
+creator: "Bookify (AI-assisted vector drawing)"
+licence: "Original work created for this book"
+credit: "Cover artwork: original vector drawing for this book."
+caption: "What the drawing shows, in one sentence."
+alt: "What a reader would see, in one sentence."
+kind: conceptual_artwork
+rightsStatus: verified
+```
+
+```yaml
+metadata:
+  cover: {composition: cover-2, artwork: cover-art}
+```
+
+Then look at the rendered cover at full size. Redraw it if it reads as clip art,
+looks broken or lopsided, prints too faint, or could sit on any other book.
 
 ## Labels, captions and credits
 

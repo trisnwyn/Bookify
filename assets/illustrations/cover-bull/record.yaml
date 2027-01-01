@@ -1,0 +1,15 @@
+schemaVersion: "1.0"
+id: cover-bull
+path: assets/illustrations/cover-bull/cover-bull.svg
+originUrl: "local:assets/illustrations/cover-bull/cover-bull.svg"
+creator: "Bookify (AI-assisted vector drawing)"
+licence: "Redrawn from reference for Bookify and approved for use here by the repository owner; no licence from the publisher of the reference cover is recorded"
+credit: "Cover artwork: Bookify mockup library."
+caption: "A bull in straight-line wireframe."
+alt: "A walking bull in profile facing right with its tail raised, drawn as a faceted mesh of fine straight black lines."
+kind: conceptual_artwork
+rightsStatus: verified
+sha256: "13caf65583c9981932fabd660699e024a2602534d4eb1063903dc3f11f6e0626"
+evidence:
+  method: "Vector line mesh redrawn from the animal on the published cover of \"Prompt Engineering for LLMs\". The typography, badges and layout of that cover are not reproduced. The opaque white background was removed so the art sits on any cover field."
+  source: "Reference image supplied by the repository owner: the cover of \"Prompt Engineering for LLMs\"."

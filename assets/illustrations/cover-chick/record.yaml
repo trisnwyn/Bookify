@@ -1,0 +1,15 @@
+schemaVersion: "1.0"
+id: cover-chick
+path: assets/illustrations/cover-chick/cover-chick.svg
+originUrl: "local:assets/illustrations/cover-chick/cover-chick.svg"
+creator: "Bookify (AI-assisted vector drawing)"
+licence: "Redrawn from reference for Bookify and approved for use here by the repository owner; no licence from the publisher of the reference cover is recorded"
+credit: "Cover artwork: Bookify mockup library."
+caption: "A plover chick in straight-line wireframe."
+alt: "A standing plover chick facing right on long thin legs, drawn as a faceted mesh of fine straight black lines."
+kind: conceptual_artwork
+rightsStatus: verified
+sha256: "04592e29522d4f35023d3b9366140d4dddf6c2e327db5310f7c91995b1365afd"
+evidence:
+  method: "Vector line mesh redrawn from the animal on the published cover of \"AI Engineering (Early Release)\". The typography, badges and layout of that cover are not reproduced. The opaque white background was removed so the art sits on any cover field."
+  source: "Reference image supplied by the repository owner: the cover of \"AI Engineering (Early Release)\"."

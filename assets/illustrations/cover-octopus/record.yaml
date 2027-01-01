@@ -1,0 +1,15 @@
+schemaVersion: "1.0"
+id: cover-octopus
+path: assets/illustrations/cover-octopus/cover-octopus.svg
+originUrl: "local:assets/illustrations/cover-octopus/cover-octopus.svg"
+creator: "Bookify (AI-assisted vector drawing)"
+licence: "Redrawn from reference for Bookify and approved for use here by the repository owner; no licence from the publisher of the reference cover is recorded"
+credit: "Cover artwork: Bookify mockup library."
+caption: "An octopus in straight-line wireframe."
+alt: "An octopus with a large rounded head at the right and curling arms reaching left, drawn as a faceted mesh of fine straight black lines."
+kind: conceptual_artwork
+rightsStatus: verified
+sha256: "3b25ea714d24435516ec2d3c9932188832ed2baf55787c6a27cce89c20450ec0"
+evidence:
+  method: "Vector line mesh redrawn from the animal on the published cover of \"AI-Native Software Engineering\". The typography, badges and layout of that cover are not reproduced. The opaque white background was removed so the art sits on any cover field."
+  source: "Reference image supplied by the repository owner: the cover of \"AI-Native Software Engineering\"."

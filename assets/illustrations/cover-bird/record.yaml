@@ -1,0 +1,15 @@
+schemaVersion: "1.0"
+id: cover-bird
+path: assets/illustrations/cover-bird/cover-bird.svg
+originUrl: "local:assets/illustrations/cover-bird/cover-bird.svg"
+creator: "Bookify (AI-assisted vector drawing)"
+licence: "Original work created for Bookify"
+credit: "Cover artwork: Bookify mockup library."
+caption: "An abstract bird in flight drawn with parallel ribbon lines."
+alt: "An abstract bird in flight, its wings, head and tail built from bands of fine parallel curved black lines."
+kind: conceptual_artwork
+rightsStatus: verified
+sha256: "d1cbd0d97154e0a6b2be9c92893fe826006c1c26eaeda470609b8b08d77905a5"
+evidence:
+  method: "Parametric ribbon line drawing generated as SVG. The opaque white background was removed so the art sits on any cover field."
+  source: "Original drawing; a supplied image was used only as a reference for line texture."

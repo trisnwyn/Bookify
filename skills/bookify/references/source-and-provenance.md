@@ -135,7 +135,9 @@ record, still write truthful evidence; do not invent a validator result.
 - Do not claim a licence because an image appeared in a slide deck, a PDF or a
   search result.
 - Generated or reconstructed artwork is for conceptual or fictional subjects; it
-  must not masquerade as a historical photograph or documentary evidence.
+  must not masquerade as a historical photograph or documentary evidence. Cover
+  art you draw is `conceptual_artwork`; see "Cover illustration" in
+  `visual-design.md`.
 - Quoted text, tables and figures also carry attribution. “It was in the source”
   is provenance, not a publication licence; say what is known and leave the rest
   explicit.

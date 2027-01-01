@@ -50,6 +50,12 @@ only-include = [
   "/assets/fonts/Spectral-Bold.ttf",
   "/assets/fonts/Spectral-BoldItalic.ttf",
   "/assets/fonts/STIXTwoMath-Regular.otf",
+  "/assets/illustrations/cover-bird",
+  "/assets/illustrations/cover-bull",
+  "/assets/illustrations/cover-chick",
+  "/assets/illustrations/cover-octopus",
+  "/assets/illustrations/cover-owl",
+  "/assets/illustrations/cover-possums",
   "/toolchain.lock.json",
   "/pyproject.toml",
   "/README.md",
@@ -74,6 +80,12 @@ packages = ["src/bookify"]
 "assets/fonts/Spectral-Bold.ttf" = "bookify/_data/assets/fonts/Spectral-Bold.ttf"
 "assets/fonts/Spectral-BoldItalic.ttf" = "bookify/_data/assets/fonts/Spectral-BoldItalic.ttf"
 "assets/fonts/STIXTwoMath-Regular.otf" = "bookify/_data/assets/fonts/STIXTwoMath-Regular.otf"
+"assets/illustrations/cover-bird" = "bookify/_data/assets/illustrations/cover-bird"
+"assets/illustrations/cover-bull" = "bookify/_data/assets/illustrations/cover-bull"
+"assets/illustrations/cover-chick" = "bookify/_data/assets/illustrations/cover-chick"
+"assets/illustrations/cover-octopus" = "bookify/_data/assets/illustrations/cover-octopus"
+"assets/illustrations/cover-owl" = "bookify/_data/assets/illustrations/cover-owl"
+"assets/illustrations/cover-possums" = "bookify/_data/assets/illustrations/cover-possums"
 "skills/bookify" = "bookify/_data/skills/bookify"
 
 [tool.pytest.ini_options]

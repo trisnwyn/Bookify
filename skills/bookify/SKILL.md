@@ -104,7 +104,8 @@ Bookify's house style uses A4 geometry, a restrained monochrome serif family (`S
   - *Multiple-choice / matching with reasoning:* `responseSpace: {kind: choices, choices: [...], lines: 3}` (spaced checkboxes + revision/justification lines underneath).
   - *Code / algorithm dry-run traces:* `responseSpace: {kind: trace, traceColumns: [..., "Scratch"], rows: N}` (extra iteration rows + scratch column).
   - *Inline cloze blanks & multi-part `(a)/(b)/(c)` problems:* Widen inline blanks to ≥ 2× expected width and give each sub-part its own dedicated workspace immediately underneath.
-- **No quotas:** Choose charts, diagrams, and illustrations only when they clarify the material; a zero-illustration book is completely valid.
+- **Always illustrate the cover:** Every book cover carries an illustration. Draw an SVG of one concrete image from the subject, in the house line style, and set `metadata.cover` to an art-bearing composition plus that `artwork`. If the topic is hard to picture, copy a ready-made mockup (`bookify cover list`, `bookify cover use <id> --workspace <book>`). Never default to `cover-3`, which has no art. Follow "Cover illustration" in `references/visual-design.md`; only an explicit user request for no cover art overrides this.
+- **No quotas inside the book:** Choose body charts, diagrams, and illustrations only when they clarify the material; a book with no body illustrations is completely valid.
 
 ## 5. Offline Build, Inspection & Verification Workflow
 
@@ -142,6 +143,6 @@ Readability warnings are advisory (never hard failures on their own): either ref
 | `references/modes-and-playbooks.md` | Strict vs teachable playbooks, enrichment permission, mode-conflict handling. |
 | `references/source-and-provenance.md` | Intake, page anchors, coverage tracking, OCR provenance, rights records. |
 | `references/editorial.md` | Coursebook voice, chapter architecture, and the full 10-case Exercise Workspace rules. |
-| `references/visual-design.md` | House style tokens, covers (`cover-1`..`cover-7`), numbering, compositions, centering, page review. |
+| `references/visual-design.md` | House style tokens, cover illustration, covers (`cover-1`..`cover-7`), numbering, compositions, centering, page review. |
 | `references/limits.md` | Cross-platform notes, sandbox tiers (`auto`/`bwrap`/`none`), OCR scope, determinism boundaries. |
 | `references/checklist.md` | Final self-critique pass before handing over the PDF. |

@@ -154,6 +154,15 @@ def _parser() -> argparse.ArgumentParser:
     contact.add_argument("--tile-width", type=int, default=420, help="width of each page tile in pixels")
     contact.add_argument("--json", action="store_true")
 
+    cover = subparsers.add_parser("cover", help="list ready-made cover artwork or copy one into a book")
+    cover_sub = cover.add_subparsers(dest="cover_command", required=True)
+    cover_list = cover_sub.add_parser("list", help="list the cover mockups")
+    cover_list.add_argument("--json", action="store_true")
+    cover_use = cover_sub.add_parser("use", help="copy a mockup and its rights record into the book")
+    cover_use.add_argument("id", help="mockup id, e.g. cover-owl")
+    cover_use.add_argument("--workspace", type=Path, default=None, help="book directory (or BOOKIFY_WORKSPACE; default: current directory)")
+    cover_use.add_argument("--json", action="store_true")
+
     verify = subparsers.add_parser("verify", help="check a built PDF against the acceptance gate")
     verify.add_argument("--pdf", type=Path, required=True)
     verify.add_argument("--manuscript", type=Path, required=True)
@@ -696,6 +705,28 @@ def _design_check(args: argparse.Namespace) -> int:
     return 0 if payload["ok"] else 3
 
 
+def _cover(args: argparse.Namespace) -> int:
+    from bookify.authoring import covers
+    from bookify.authoring import workspace as author_workspace
+
+    if args.cover_command == "list":
+        records = covers.mockups()
+        if args.json:
+            rows = [{"id": record.id, "caption": record.caption, "alt": record.alt} for record in records]
+            print(json.dumps({"ok": True, "mockups": rows}, indent=2, sort_keys=True))
+        else:
+            for record in records:
+                print(f"{record.id:16} {record.caption}")
+        return 0
+    book_root = author_workspace.resolve(args.workspace) or Path.cwd()
+    result = covers.use(args.id, book_root)
+    if args.json:
+        print(json.dumps(result, indent=2, sort_keys=True))
+    else:
+        print(f"{'reused' if result['reused'] else 'copied'} {result['path']}; set metadata.cover.artwork: {result['artwork']}")
+    return 0
+
+
 def _build(args: argparse.Namespace) -> int:
     from bookify.authoring import workspace as author_workspace
     from bookify.publish import typst_driver
@@ -831,6 +862,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _author_status(args)
         if args.command == "author" and args.author_command == "contract":
             return _author_contract_check(args)
+        if args.command == "cover":
+            return _cover(args)
         if args.command == "build":
             return _build(args)
         raise BookifyError("INPUT_INVALID", f"unknown command: {args.command}")

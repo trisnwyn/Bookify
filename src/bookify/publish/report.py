@@ -707,6 +707,11 @@ def analyse(
     readability_metrics = readability.measure(pdf, document)
 
     warnings: list[str] = []
+    if not document.get("cheatsheet") and (document.get("cover") or {}).get("artwork") != "present":
+        warnings.append(
+            "cover: no illustration; draw an SVG for metadata.cover.artwork or copy a mockup "
+            "with `bookify cover use` (cover-3 has no illustration field)"
+        )
     for section in document["sections"]:
         for block in section["blocks"]:
             # Synthetic and inferred provenance are different claims. The

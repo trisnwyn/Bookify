@@ -65,11 +65,13 @@ to documents created with the fonts.
 | `rec-1` | reconstruction | Original vector drawing made for this catalogue from a written description; no original traced. Record says `rightsStatus: verified`. |
 | `photo-a`, `photo-b` | test fixtures | Small crops derived from `photo-1`; public-domain source. Used only by tests. |
 | `photo-c` | test fixture | Deliberately `rightsStatus: unconfirmed` negative fixture derived from `photo-1`; used only to test refusal. Not used in the catalogue. |
+| `cover-bird` | conceptual artwork | Original line drawing made for Bookify. Cover mockup library. |
+| `cover-owl`, `cover-octopus`, `cover-chick`, `cover-possums`, `cover-bull` | conceptual artwork | Line drawings redrawn from the animals on published book covers, used as reference and approved for use here by the repository owner. No licence from those publishers is recorded, and these files are not offered under MIT. Each `record.yaml` names its reference. |
 
 The two photographs are public-domain works of the US federal government. The
 Wikimedia Commons file pages and licence tags are recorded in each `record.yaml`;
-`hist-1` also has a detailed `LICENCE.md`. The original vector artwork is the
-project owner's work; it is not traced from an external source.
+`hist-1` also has a detailed `LICENCE.md`. `art-1` and `rec-1` are the
+project owner's work and are not traced from an external source.
 
 ## Material deliberately not published
 
